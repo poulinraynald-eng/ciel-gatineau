@@ -309,6 +309,16 @@ textarea { resize: vertical; }
 .sky-guide section { flex:1 1 280px; padding:0 6px; }
 .sky-guide h4 { margin:0 0 3px; font-size:17px; color:var(--muted); }
 body[data-mode="nuit"] #map-info, body[data-mode="nuit"] .sky-guide h4, body[data-mode="nuit"] .sky-when, body[data-mode="nuit"] .sky-when div { color:var(--accent-ink); }
+.trip { max-width:880px; margin:0 auto; font-size:18px; }
+.trip .btn, .trip-launch .btn { min-height:48px; margin:4px 6px 4px 0; }
+.trip-head { display:flex; align-items:center; justify-content:space-between; color:var(--muted); }
+.trip h2 { margin:8px 0 12px; font-size:25px; }
+.trip h3 { margin:10px 0; font-size:21px; }
+.trip li { padding:4px 0; }
+.trip details { margin:12px 0; }
+.trip summary { font-weight:600; color:var(--accent); cursor:pointer; }
+.trip-launch { margin:10px 0 16px; }
+body[data-mode="nuit"] .trip, body[data-mode="nuit"] .trip summary { color:var(--accent-ink); }
 </style>
 </head>
 <body data-mode="jour">
@@ -690,7 +700,7 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
 /* Compagnon de telescope - application. Syntaxe ES5 uniquement (Safari iOS 12). */
 (function () {
   'use strict';
-  var VERSION = '1.9.1';
+  var VERSION = '2.0.0';
   var FOCALE = 2032; /* NexStar 8SE, en mm */
   var CHAMP_APPARENT = 50; /* degres, valeur typique d'un oculaire Plossl */
 
@@ -1292,17 +1302,20 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
     return best;
   }
 
-  function planChoix(c, conditions) {
+  function planChoix(c, conditions, scope) {
     var rows = planPositions(c), seen = {}, used = {}, taken = {}, out = [];
     var meteo = conditions || planPrevisions(rows), w;
-    var session = planSession(rows, meteo);
+    var session = scope || planSession(rows, meteo);
     meteo.session = session;
     var i, j, row, it, slot, best, score, entry, planet = false;
     for (i = 0; i < S.log.length; i++) {
       entry = S.log[i];
       if (entry && entry.id) { seen['$' + entry.id] = true; }
     }
-    while (out.length < 5) {
+    if (scope) {
+      for (i=0;i<scope.done.length;i++) { used['$'+scope.done[i].id]=true; }
+    }
+    while (out.length < (scope ? scope.limit : 5)) {
       best = null;
       for (i = 0; i < rows.length; i++) {
         row = rows[i];
@@ -1414,6 +1427,205 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
     go('carnet');
   }
 
+  /* Séance guidée. Le carnet reste indépendant de la progression. */
+  var tourCalibrate = false;
+  var tour = sget('tour2', null), tourOpen = false, tourMsg = '', tourFail = false;
+  if (!tour || !Array.isArray(tour.todo) || !Array.isArray(tour.done) || !isNum(tour.end)) { tour = null; }
+  function tourStore() {
+    try {
+      window.localStorage.setItem('ciel.tour2', JSON.stringify(tour));
+      tourFail = false;
+    } catch (e) { tourFail = true; }
+  }
+  function tourButton(id,label,primary,tag) {
+    return '<button type="button" class="btn' + (primary ? ' primary' : '') +
+      '" data-act="trip-' + id + '" data-tag="' + esc(tag || '') + '">' + esc(label) + '</button>';
+  }
+  function tourList(plan) {
+    var a = [], i;
+    for (i=0; i<plan.length; i++) {
+      a.push({id:plan[i].item.id,name:plan[i].item.name,slot:plan[i].slot});
+    }
+    return a;
+  }
+  function tourBegin() {
+    var c = compute(now()), info = planPrevisions(planPositions(c)), plan = planChoix(c,info);
+    if (!plan.length || plan[plan.length-1].slot.time+900000 <= Date.now()) {
+      tourMsg = 'Aucune cible à conseiller à cette heure. Vérifie la météo et l’heure du plan.';
+      return false;
+    }
+    tour = {stage:0,done:[],todo:tourList(plan),start:plan[0].slot.time,
+      end:info.session ? info.session.to : +c.night.end,
+      lat:S.site.lat,lon:S.site.lon,adjust:'',began:Date.now(),total:plan.length};
+    tourStore();
+    return true;
+  }
+  function tourForecast() {
+    var slots = [], i;
+    for (i=0; i<tour.todo.length; i++) { slots.push(tour.todo[i].slot); }
+    return planPrevisions([{slots:slots}]);
+  }
+  function tourCheck() {
+    var t=Date.now(), i, w, c, info, change=false, next, left, past=false;
+    var pinned, completed;
+    if (!tour || tour.stage===4) { return; }
+    pinned=tour.stage===3 && tour.todo.length && tour.todo[0].slot.time<=t ? tour.todo[0] : null;
+    if (pinned && t>=tour.end && t<tour.end+900000 && tour.lat===S.site.lat && tour.lon===S.site.lon) {
+      tour.adjust='La période prévue est terminée. Tu as 15 minutes après la fin pour noter cette dernière cible.';
+      return;
+    }
+    if (t>=tour.end || tour.lat!==S.site.lat || tour.lon!==S.site.lon) {
+      tour.adjust = t>=tour.end ? 'La période prévue est terminée.' : 'Le lieu a changé. Prépare un nouveau plan.';
+      tour.stage=4; tourStore(); return;
+    }
+    info=tourForecast();
+    for (i=pinned?1:0;i<tour.todo.length;i++) {
+      w=info.slots[tour.todo[i].slot.time];
+      if (w && w.blocked) { change=true; }
+      if (t>=tour.todo[i].slot.time+900000) { past=true; }
+    }
+    if (tour.todo.length && !change && !past) { return; }
+    /* Conserver les résultats et les heures réservées, même après minuit. */
+    completed=tour.done.slice();
+    if (pinned) { completed.push(pinned); }
+    left=tour.total-completed.length;
+    if (!left) { tour.stage=4; tourStore(); return; }
+    var from=Math.max(tour.start,Math.ceil(t/60000)*60000);
+    if (completed.length) { from=Math.max(from,completed[completed.length-1].slot.time+900000); }
+    c=compute(new Date(from));
+    info=planPrevisions(planPositions(c));
+    next=from>=tour.end ? [] : planChoix(c,info,{from:from,to:tour.end,done:completed,limit:left});
+    if (!tour.todo.length && !next.length) { return; }
+    tour.todo=tourList(next);
+    if (pinned) { tour.todo.unshift(pinned); }
+    tour.adjust=next.length ? (change ? 'La météo a changé. Les cibles restantes ont été recalculées.' :
+      'Le programme a été ajusté au temps qui reste.') : (pinned ? 'Aucune autre cible à conseiller pour le moment.' : 'Séance en pause. Aucune cible à conseiller pour le moment.');
+    tourStore();
+  }
+  function tourWeather() {
+    var q=tour.todo[0], info=tourForecast(), w=q && info.slots[q.slot.time], label, tone, detail;
+    var time=q && q.slot.time;
+    if (q && tour.stage===3 && Date.now()>time) {
+      time=Math.floor(Date.now()/60000)*60000;
+      info=planPrevisions([{slots:[{time:time}]}]); w=info.slots[time];
+    }
+    if (!q) { return ''; }
+    if (!w || w.missing || w.blocked) {
+      tone=w && w.blocked ? 'hard' : 'muted';
+      label=tone==='hard' ? 'Défavorable' : 'Météo non confirmée';
+      detail=w && w.blocked ? 'Suspends l’observation. Vérifie le ciel avant de reprendre.' : (info.active ? 'Vérifie le ciel sur place.' : info.note);
+    } else {
+      tone=planClear(w) ? 'good' : 'warn';
+      label=tone==='good' ? 'Favorable' : 'Conditions incertaines';
+      detail='Nuages '+w.cloud+' % · Risque de précipitations '+w.risk+' %';
+      if (wxReasons(w)) { detail+=' · '+wxReasons(w); }
+    }
+    return '<div class="sky-when '+tone+'"><strong>'+label+' · '+esc(fDateHeure(new Date(time)))+
+      '</strong><div>'+esc(detail)+'</div></div>';
+  }
+  function tourSummary() {
+    var labels={yes:'Observé',miss:'Pas trouvé',skip:'Passé'}, n=0, lines='',i,d;
+    for (i=0;i<tour.done.length;i++) {
+      d=tour.done[i];
+      if (d.result==='yes') { n++; }
+      lines+='<li><strong>'+esc(d.name)+'</strong> · '+labels[d.result]+' · '+esc(fDateHeure(new Date(d.at)))+'</li>';
+    }
+    return '<h2>Bilan de la séance</h2><p>'+esc(fDateHeure(new Date(tour.began)))+'</p><p><strong>'+
+      n+' sur '+tour.total+' au carnet</strong> · Cibles sans résultat : '+(tour.total-tour.done.length)+'</p>'+
+      (lines ? '<ul>'+lines+'</ul>' : '')+'<p>Seules les cibles marquées « Observé » comptent comme déjà vues.</p>'+
+      tourButton('leave','Retour au plan',true);
+  }
+  function renderTour() {
+    tourCheck();
+    var q=tour.todo[0], stage=tour.stage, guide=CIEL_CONTENT.guide[1].etapes, h='',i,j,it,w;
+    h='<div class="trip"><div class="card">';
+    if (tourFail) { h+='<p role="alert">Progression non sauvegardée. Garde cette page ouverte.</p>'; }
+    if (tourMsg) { h+='<p role="status" class="banner">'+esc(tourMsg)+'</p>'; }
+    if (tour.adjust) { h+='<p class="note">'+esc(tour.adjust)+'</p>'; }
+    if (stage===4) { return h+tourSummary()+'</div></div>'; }
+    h+='<div class="trip-head"><strong>Séance guidée · '+(stage+1)+' / 4</strong>'+tourButton('leave','Pause')+'</div>';
+    h+='<h2>'+['Vérifie le ciel','Prépare le télescope','Alignement StarSense','Observation'][stage]+'</h2>';
+    if (stage===3 && q) {
+      h+='<h3>Cible '+(tour.done.length+1)+' sur '+tour.total+' · '+esc(q.name)+'</h3>';
+    }
+    h+=tourWeather();
+    if (wx.state==='error') { h+='<p class="note">'+esc(wx.err)+'</p>'; }
+    if (WX && isNum(WX.t)) { h+='<p class="small">Prévision reçue le '+esc(fDateHeure(new Date(WX.t)))+'.</p>'; }
+    if (stage===0 && q) {
+      h+='<p>Commence avec <strong>'+esc(q.name)+'</strong>. Prévois 30 minutes pour te préparer. Vérifie le ciel avant de sortir le matériel.</p>';
+      h+='<ol>';
+      for(i=0;i<tour.todo.length;i++) { h+='<li>'+esc(fHeure(new Date(tour.todo[i].slot.time)))+' · '+esc(tour.todo[i].name)+'</li>'; }
+      h+='</ol>'+tourButton('prep','Préparer le télescope',true);
+    } else if ((stage===1 || stage===2) && q) {
+      h+='<ol>';
+      for(i=stage===1?1:5;i<=(stage===1?4:6);i++) {
+        for(j=0;j<guide[i].p.length;j++) { h+='<li>'+esc(guide[i].p[j])+'</li>'; }
+      }
+      h+='</ol>';
+      if (stage===2) {
+        h+='<details id="tour-calibrate"'+(tourCalibrate?' open':'')+'><summary>Première utilisation · Calibrer le centre</summary>';
+        for(j=0;j<guide[7].p.length;j++) { h+='<p>'+esc(guide[7].p[j])+'</p>'; }
+        h+='</details>';
+      }
+      h+=tourButton(stage===1?'align':'ready',stage===1?'Passer à StarSense':'Alignement terminé',true);
+    } else if (stage===3 && q) {
+      var instant=Math.max(q.slot.time,Date.now()), current=compute(new Date(instant)), z;
+      for (z=0;z<current.items.length;z++) { if (current.items[z].id===q.id) { it=current.items[z]; break; } }
+      w=planPrevisions([{slots:[{time:instant}]}]).slots[instant];
+      if (it) {
+        if (q.slot.time>Date.now()) { h+='<p class="note">Heure à venir. Les indications correspondent à l’heure proposée.</p>'; }
+        h+='<p>'+esc(it.alt < (it.cat==='sol'?10:20) ? 'Cette cible est maintenant trop basse. Passe à la suivante.' : planRaison(it,it))+'</p><div class="sky-guide"><section><h4>Manette NexStar</h4><p>'+
+          esc(goTo(it))+'</p></section><section><h4>Oculaire</h4><p>'+esc(eyeAdvice(w && w.shake?'faible':it.eye))+'</p></section></div>';
+        if (current.moonBother && it.moon) { h+='<p>La Lune peut rendre cette cible difficile à voir.</p>'; }
+        h+='<div class="row-btn">'+tourButton('yes','Observé',true,q.id)+tourButton('miss','Pas trouvé',false,q.id)+
+          tourButton('skip','Suivant',false,q.id)+'</div><p class="small">« Observé » inscrit la cible au carnet à l’heure réelle. « Suivant » passe cette cible.</p>';
+      }
+    }
+    if (tour.ending) {
+      h+='<p>Les cibles restantes seront laissées sans résultat.</p>'+tourButton('end','Afficher le bilan',true)+tourButton('continue','Continuer');
+    }
+    h+='<div class="row-btn">';
+    if (stage>0) { h+=tourButton('back','Précédent'); }
+    h+=wx.state==='loading' ? '<span>Actualisation de la météo…</span>' : tourButton('weather','Actualiser la météo');
+    h+=tourButton('finish','Terminer la séance')+'</div>';
+    return h+'</div></div>';
+  }
+  function tourAct(action,el) {
+    var q,it,r,t=Date.now();
+    tourMsg='';
+    if (action==='begin') {
+      tourCalibrate=false;
+      if (tour && tour.stage!==4) { return; }
+      tourOpen=tourBegin();
+      if (!tourOpen) { render(); return; }
+    } else if (!tour) { return; }
+    else if (action==='resume') { tourOpen=true; }
+    else if (action==='leave') { tourOpen=false; tour.ending=false; }
+    else if (action==='weather') { wxFetch(true,false); return; }
+    else if (action==='finish') { tour.ending=true; render(); $('main').scrollTop=$('main').scrollHeight; return; }
+    else if (action==='continue') { tour.ending=false; }
+    else if (action==='end' && tour.ending) { tour.stage=4; tour.ending=false; tour.adjust=''; }
+    else if (action==='back') { tour.stage=Math.max(0,tour.stage-1); }
+    else if (action==='prep') { tour.stage=1; }
+    else if (action==='align') { tour.stage=2; }
+    else if (action==='ready') { tour.stage=3; }
+    else if (tour.stage===3 && (action==='yes'||action==='miss'||action==='skip')) {
+      q=tour.todo[0];
+      if (!q || q.id!==el.getAttribute('data-tag') || (tour.last && t-tour.last<650)) { return; }
+      it=itemById(q.id);
+      if (action==='yes') {
+        try { r=saveSight(it,t); }
+        catch (e) { tourMsg='Ajout impossible. La cible reste ouverte. Vérifie le stockage.'; render(); return; }
+      }
+      tour.last=t; tour.todo.shift(); q.at=r ? r.t : t; q.result=action; tour.done.push(q);
+      tourMsg=q.name+' · '+(action==='yes'?'Au carnet':action==='miss'?'Pas trouvé':'Cible passée');
+      tour.adjust=''; tour.ending=false;
+      if (!tour.todo.length) { tour.stage=4; }
+    }
+    tourStore(); render(); $('main').scrollTop=0;
+    if (action==='leave' && tour.stage===4 && $('trip-launch') && $('trip-launch').scrollIntoView) { $('trip-launch').scrollIntoView(); }
+  }
+
   function renderPlanSoiree(c) {
     var rows = planPositions(c), meteo = planPrevisions(rows), plan = planChoix(c, meteo);
     var h = '<h2>Plan de soirée</h2>', hour = 3600000, times = [], index = {};
@@ -1431,6 +1643,14 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
         '">' + (mins ? mins + ' min' : 'Libre') + '</button>';
     }
     h += '</div>';
+    h+='<div class="trip-launch" id="trip-launch">';
+    if (tour && tour.stage!==4) { h+='<p>Une séance est en cours. Reprends-la en haut de la page.</p>'; }
+    else {
+      if (plan.length) { h+=tourButton('begin','Commencer ma séance',true); }
+      if (tour) { h+=tourButton('resume','Dernier bilan'); }
+    }
+    if (tourMsg) { h+='<p class="note">'+esc(tourMsg)+'</p>'; }
+    h+='</div>';
     if (session) {
       h += box(!meteo.active ? 'muted' : (session.clear === session.n ? 'good' : 'warn'),
         'Séance proposée · ' + (session.n * 15) + ' min',
@@ -1602,6 +1822,7 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
     return h;
   }
   function renderSoir() {
+    if (tourOpen && tour) { wxAuto(); return renderTour(); }
     var c = compute(now());
     var n = c.night, mo = c.moon;
     var h = timeBar();
@@ -1616,6 +1837,7 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
     h += '<div class="fact"><span>Lune</span><strong>' + esc(mo.name) + ', ' + Math.round(mo.frac * 100) + ' %</strong></div>';
     h += '<div class="fact"><span>Lune dans le ciel</span><strong>' + esc(mo.alt > 0 ? 'levée, ' + CielAstro.direction(mo.az) : (mo.rise ? 'se lève à ' + fHeure(mo.rise) : 'couchée')) + '</strong></div>';
     h += '</div>';
+    if (tour && tour.stage!==4) { h+='<div class="trip-launch">'+tourButton('resume','Reprendre ma séance',true)+'</div>'; }
     h += renderMeteo();
     wxAuto();
     h += renderPlanSoiree(c);
@@ -1911,12 +2133,8 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
     }
     return null;
   }
-  function skySave() {
-    if (S.view !== 'carte') { return; }
-    var it = skyTarget(compute(now())), t = Date.now(), list, raw;
-    if (!it) { return; }
-    skyError = '';
-    try {
+  function saveSight(it,t) {
+    var raw,list;
       raw = window.localStorage.getItem('ciel.log');
       list = raw === null ? [] : JSON.parse(raw);
       if (!Array.isArray(list) || (raw === null && S.log.length)) { throw Error('log'); }
@@ -1925,6 +2143,14 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
         window.localStorage.setItem('ciel.log',JSON.stringify(list));
       }
       S.log = list; mem.log = list;
+    return skyRecent(list,it,t);
+  }
+  function skySave() {
+    if (S.view !== 'carte') { return; }
+    var it = skyTarget(compute(now()));
+    if (!it) { return; }
+    skyError = '';
+    try { saveSight(it,Date.now());
     } catch (e) {
       skyError = 'Ajout impossible. Vérifie le stockage de cet appareil.';
     }
@@ -2630,6 +2856,7 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
 
   /* ---------- Rendu general ---------- */
   function render() {
+    if ($('tour-calibrate')) { tourCalibrate=$('tour-calibrate').open; }
     stopTap();
     if (S.view !== 'carte') { mapFull = false; }
     document.body.setAttribute('data-sky',mapFull ? 'full' : 'normal');
@@ -2668,6 +2895,7 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
 
   /* ---------- Actions ---------- */
   function act(a, el) {
+    if (a.indexOf('trip-')===0) { tourAct(a.slice(5),el); return; }
     var d;
     if (a === 'view' || a === 'plan-back') {
       var dest = a === 'plan-back' ? 'soir' : el.getAttribute('data-v');
@@ -2861,7 +3089,7 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
         if (S.map.sel || S.map.star) { mapInfo(true); }
         return;
       }
-      if (S.time) { return; }
+      if (S.time && !tourOpen) { return; }
       if (S.view === 'soir') { var st = $('main').scrollTop; render(); $('main').scrollTop = st; }
     }, 60000);
     render();
