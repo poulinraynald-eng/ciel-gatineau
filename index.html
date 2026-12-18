@@ -184,7 +184,19 @@ body[data-mode="nuit"] .btn.danger { color: #000000; }
 .later-row .chip { margin: 0; }
 
 .map-box { height: 56vh; min-height: 340px; border-radius: 12px; overflow: hidden; border: 1px solid var(--line); background: var(--surface); }
-#sky { display: block; }
+#sky { display: block; touch-action:none; -webkit-user-select:none; -webkit-touch-callout:none; }
+.v-carte .map-tools .btn { min-width:44px; min-height:44px; }
+body[data-sky="full"] header.top, body[data-sky="full"] nav.tabs,
+body[data-sky="full"] .map-legend { display:none; }
+body[data-sky="full"] .v-carte { padding:0; overflow:hidden; position:absolute; top:0; bottom:0; left:0; right:0; }
+body[data-sky="full"] .map-wrap, body[data-sky="full"] #map-box { height:100%; min-height:0; border:0; border-radius:0; }
+body[data-sky="full"] .map-tools { position:absolute; top:8px; left:8px; margin:0; display:flex; flex-direction:column; align-items:flex-start; }
+body[data-sky="full"] .map-tools .btn { margin:0 0 4px; }
+body[data-sky="full"] #map-info.open { position:absolute; bottom:0; left:0; right:0; max-height:29%; overflow-y:auto; -webkit-overflow-scrolling:touch; background:var(--surface); }
+@media(max-height:430px) {
+ body[data-sky="full"] .map-tools { flex-direction:row; flex-wrap:wrap; }
+ body[data-sky="full"] .map-tools .btn { margin-right:4px; }
+}
 .pt-box { height: 60vh; min-height: 360px; }
 .map-tools { margin-top: 10px; }
 .map-legend { font-size: 14px; color: var(--muted); }
@@ -663,7 +675,7 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
 /* Compagnon de telescope - application. Syntaxe ES5 uniquement (Safari iOS 12). */
 (function () {
   'use strict';
-  var VERSION = '1.8.1';
+  var VERSION = '1.9.0';
   var FOCALE = 2032; /* NexStar 8SE, en mm */
   var CHAMP_APPARENT = 50; /* degres, valeur typique d'un oculaire Plossl */
 
@@ -1631,6 +1643,11 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
   function sizeCanvas() {
     if (!cv) { return; }
     var box = cv.parentNode;
+    if (!box.clientWidth || !box.clientHeight) { return; }
+    var radius = Math.max(1, Math.min(box.clientWidth,box.clientHeight)/2 - 26);
+    var scale = radius / (S.map.radius || radius);
+    S.map.radius = radius;
+    S.map.px *= scale; S.map.py *= scale;
     cw = box.clientWidth; chh = box.clientHeight;
     dpr = Math.min(window.devicePixelRatio || 1, 2);
     cv.width = Math.round(cw * dpr); cv.height = Math.round(chh * dpr);
@@ -1638,7 +1655,8 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
   }
   function drawMap() {
     if (!cv || !ctx || !cw) { return; }
-    var P = PAL[S.mode];
+    var P = PAL[S.mode], night = S.mode === 'nuit';
+    var ink = night ? '#dc3830' : '#e0eaff', gold = night ? '#ff5145' : '#ffdb75';
     var c = compute(now());
     var rot = c.rot;
     var i, p, h;
@@ -1687,20 +1705,31 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
       if (h.alt < 0) { continue; }
       p = project(h.alt, h.az);
       if (p[0] < -5 || p[1] < -5 || p[0] > cw + 5 || p[1] > chh + 5) { continue; }
-      var rad = Math.max(0.55, (5.4 - s[2]) * 0.55) * zf;
+      var rad = Math.max(0.78, (5.4 - s[2]) * 0.68) * zf;
       ctx.fillStyle = P.stars[s[3]];
       ctx.beginPath(); ctx.arc(p[0], p[1], rad, 0, Math.PI * 2); ctx.fill();
     }
     ctx.font = '12px -apple-system, "Helvetica Neue", Helvetica, Arial, sans-serif';
     ctx.textBaseline = 'middle';
+    function mark(point, title) {
+      var width, left;
+      ctx.strokeStyle = P.sel; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.arc(point[0],point[1],14,0,Math.PI*2); ctx.stroke();
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.arc(point[0],point[1],18,0,Math.PI*2); ctx.stroke();
+      ctx.font = 'bold 16px ' + F;
+      width = ctx.measureText(title).width;
+      left = point[0] > cx ? point[0]-23-width : point[0]+23;
+      labels.push({pr:-1,t:title,x:left,y:point[1],c:0,col:P.sel,f:ctx.font,a:1});
+    }
     /* noms */
-    if (S.map.names) {
-      for (i = 0; i < CIEL_DATA.clabels.length; i++) {
+    if (S.map.names || S.map.star) {
+      for (i = 0; S.map.names && i < CIEL_DATA.clabels.length; i++) {
         var cl = CIEL_DATA.clabels[i];
         h = CielAstro.fixedAltAz(rot, cl[1], cl[2]);
         if (h.alt < 12) { continue; }
         p = project(h.alt, h.az);
-        labels.push({ pr: 30 - h.alt / 10, t: cl[0].toUpperCase(), x: p[0], y: p[1], c: 1, col: P.text, f: '11px ' + F, a: 0.7 });
+        labels.push({ pr: 30 - h.alt / 10, t: cl[0].toUpperCase(), x: p[0], y: p[1], c: 1, col: ink, f: '13px ' + F, a: 0.83 });
       }
       var nameLim = S.map.zoom >= 1.6 ? 2.6 : 1.6;
       for (i = 0; i < CIEL_DATA.named.length; i++) {
@@ -1708,9 +1737,14 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
         h = CielAstro.fixedAltAz(rot, ns[1], ns[2]);
         if (h.alt < 2) { continue; }
         p = project(h.alt, h.az);
+        if (S.map.star && S.map.star.name === ns[0]) {
+          S.map.star.alt = h.alt; S.map.star.az = h.az;
+          mark(p, ns[0]); continue;
+        }
+        if (!S.map.names) { continue; }
         hits.push({ x: p[0], y: p[1], kind: 'star', name: ns[0], alt: h.alt, az: h.az, mag: ns[3] });
         if (ns[3] > nameLim) { continue; }
-        labels.push({ pr: 10 + ns[3], t: ns[0], x: p[0] + 7, y: p[1] - 7, c: 0, col: P.text, f: '12px ' + F, a: 1 });
+        labels.push({ pr: 10 + ns[3], t: ns[0], x: p[0] + 7, y: p[1] - 7, c: 0, col: ink, f: 'bold 14px ' + F, a: 1 });
       }
     }
     /* cibles du ciel profond et etoiles doubles */
@@ -1720,12 +1754,12 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
       p = project(it.alt, it.az);
       var isSel = S.map.sel === it.id;
       if (it.cat === 'sol') {
-        var pr = it.id === 'Moon' ? 8 : 5;
+        var pr = it.id === 'Moon' ? 10 : 7;
         ctx.fillStyle = it.id === 'Moon' ? P.moon : P.planet;
         ctx.beginPath(); ctx.arc(p[0], p[1], pr, 0, Math.PI * 2); ctx.fill();
-        labels.push({ pr: 0, t: it.name, x: p[0] + pr + 5, y: p[1], c: 0, col: P.card, f: 'bold 13px ' + F, a: 1 });
+        if (!isSel) labels.push({ pr: 0, t: it.name, x: p[0] + pr + 5, y: p[1], c: 0, col: gold, f: 'bold 16px ' + F, a: 1 });
       } else {
-        ctx.strokeStyle = P.target; ctx.lineWidth = 1.5;
+        ctx.strokeStyle = night ? ink : '#78efe0'; ctx.lineWidth = 2;
         ctx.beginPath();
         if (it.cat === 'dbl') {
           ctx.moveTo(p[0] - 5, p[1]); ctx.lineTo(p[0], p[1] - 5); ctx.lineTo(p[0] + 5, p[1]); ctx.lineTo(p[0], p[1] + 5); ctx.closePath();
@@ -1733,14 +1767,11 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
           ctx.arc(p[0], p[1], 5, 0, Math.PI * 2);
         }
         ctx.stroke();
-        if ((S.map.zoom >= 1.6 && it.gk === 'M') || isSel) {
-          labels.push({ pr: isSel ? 1 : 20, t: it.gk === 'M' ? it.id : it.name, x: p[0] + 9, y: p[1] + 9, c: 0, col: isSel ? P.sel : P.target, f: (isSel ? 'bold ' : '') + '12px ' + F, a: 1 });
+        if (!isSel && S.map.zoom >= 1.6 && it.gk === 'M') {
+          labels.push({ pr: isSel ? 1 : 20, t: it.gk === 'M' ? it.id : it.name, x: p[0] + 9, y: p[1] + 9, c: 0, col: isSel ? P.sel : P.target, f: (isSel ? 'bold ' : '') + '14px ' + F, a: 1 });
         }
       }
-      if (isSel) {
-        ctx.strokeStyle = P.sel; ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.arc(p[0], p[1], 14, 0, Math.PI * 2); ctx.stroke();
-      }
+      if (isSel) { mark(p, it.name); }
       hits.push({ x: p[0], y: p[1], kind: 'item', id: it.id });
     }
     /* etiquettes : les plus importantes d'abord, sans chevauchement */
@@ -1751,7 +1782,7 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
       ctx.font = L.f;
       var w = ctx.measureText(L.t).width;
       var x0 = L.c ? L.x - w / 2 : L.x;
-      var bx = [x0 - 3, L.y - 8, x0 + w + 3, L.y + 8];
+      var bx = [x0 - 3, L.y - 10, x0 + w + 3, L.y + 10];
       var clash = false;
       for (var q = 0; q < placed.length; q++) {
         var o = placed[q];
@@ -1762,6 +1793,9 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
       ctx.globalAlpha = L.a;
       ctx.fillStyle = L.col;
       ctx.textAlign = 'left';
+      if (ctx.strokeText) {
+        ctx.strokeStyle = P.sky; ctx.lineWidth = 3; ctx.strokeText(L.t, x0, L.y);
+      }
       ctx.fillText(L.t, x0, L.y);
     }
     ctx.globalAlpha = 1;
@@ -1769,8 +1803,8 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
     /* horizon et points cardinaux */
     ctx.strokeStyle = P.ring; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.stroke();
-    ctx.fillStyle = S.mode === 'nuit' ? P.card : '#16213a';
-    ctx.font = 'bold 15px -apple-system, "Helvetica Neue", Helvetica, Arial, sans-serif';
+    ctx.fillStyle = S.mode === 'nuit' ? gold : '#16213a';
+    ctx.font = 'bold 19px -apple-system, "Helvetica Neue", Helvetica, Arial, sans-serif';
     ctx.textAlign = 'center';
     var card4 = [['N', 0], ['E', 90], ['S', 180], ['O', 270]];
     for (i = 0; i < card4.length; i++) {
@@ -1812,25 +1846,57 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
     el.className = h ? 'map-info open' : 'map-info';
   }
   function renderCarte() {
-    var h = planReturnButton() + timeBar();
+    var h = mapFull ? '' : planReturnButton() + timeBar();
     h += '<div class="map-wrap"><div class="map-box" id="map-box"><canvas id="sky"></canvas></div>';
     h += '<div class="map-tools">';
+    h += '<button type="button" class="btn small" data-act="sky-full">' + (mapFull ? 'Quitter' : 'Plein écran') + '</button>';
     h += '<button type="button" class="btn small" data-act="zin" aria-label="Agrandir">+</button>';
     h += '<button type="button" class="btn small" data-act="zout" aria-label="Réduire">−</button>';
     h += '<button type="button" class="btn small" data-act="zreset">Ciel entier</button>';
+    if (mapFull) {
+      h += '<button type="button" class="btn small" data-act="toggle-mode">' + (S.mode === 'jour' ? 'Mode nuit' : 'Mode jour') + '</button>';
+    } else {
     h += '<button type="button" class="btn small' + (S.map.lines ? ' on' : '') + '" data-act="lines">Lignes</button>';
     h += '<button type="button" class="btn small' + (S.map.names ? ' on' : '') + '" data-act="names">Noms</button>';
+    }
     h += '</div>';
-    h += '<p class="map-legend"><span class="lg lg-o"></span>amas, nébuleuse ou galaxie <span class="lg lg-d"></span>étoile double <span class="lg lg-p"></span>planète. Touche un objet pour sa fiche. Le centre est le point au-dessus de ta tête, le bord est l\'horizon.</p>';
+    h += '<p class="map-legend"><span class="lg lg-o"></span>amas, nébuleuse ou galaxie <span class="lg lg-d"></span>étoile double <span class="lg lg-p"></span>planète. Touche un objet pour le centrer et voir sa fiche. Touche deux fois pour agrandir. En vue « Ciel entier », le centre est le point au-dessus de ta tête, le bord est l\'horizon.</p>';
     h += '<div class="map-info" id="map-info"></div></div>';
     return h;
   }
-  var drag = null;
+  var mapFull = false, pendingTap = null;
+  function stopTap() {
+    if (pendingTap) { window.clearTimeout(pendingTap.timer); pendingTap = null; }
+  }
+  function skyPosition(z,x,y) {
+    var m = S.map;
+    m.zoom = Math.max(1,Math.min(5,z));
+    var limit = (m.radius || 1)*m.zoom;
+    if (m.zoom === 1) { x = 0; y = 0; }
+    m.px = Math.max(-limit,Math.min(limit,x));
+    m.py = Math.max(-limit,Math.min(limit,y));
+  }
+  function skyZoom(z,from,to,origin) {
+    z = Math.max(1,Math.min(5,z));
+    var k = z/origin.zoom;
+    skyPosition(z,to[0]-cw/2-(from[0]-cw/2-origin.px)*k,
+      to[1]-chh/2-(from[1]-chh/2-origin.py)*k);
+    drawMap();
+  }
+  function centerSky() {
+    var m = S.map, it = m.star || (m.sel && itemById(m.sel));
+    if (!it || it.alt < 2) { return; }
+    m.zoom = Math.max(1.6,m.zoom);
+    var p = project(it.alt,it.az);
+    skyPosition(m.zoom,m.px+cw/2-p[0],m.py+chh/2-p[1]);
+  }
   function bindMap() {
+    var drag = null;
     cv = $('sky');
     if (!cv) { return; }
     ctx = cv.getContext('2d');
     sizeCanvas();
+    if (mapFull) { centerSky(); }
     drawMap();
     mapInfo();
     function pt(e) {
@@ -1843,8 +1909,22 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
       S.map.sel = null; S.map.star = null;
       if (hit && hit.kind === 'item') { S.map.sel = hit.id; }
       else if (hit) { S.map.star = hit; }
-      drawMap(); mapInfo();
-      if (hit) { var mn = $('main'); mn.scrollTop = mn.scrollHeight; }
+      centerSky(); drawMap(); mapInfo();
+      if (hit && !mapFull) { var mn = $('main'); mn.scrollTop = mn.scrollHeight; }
+    }
+    function release(d) {
+      if (!d || d.moved || d.pinch) { return; }
+      var p = [d.lx,d.ly];
+      if (pendingTap && Math.abs(pendingTap.x-d.lx)+Math.abs(pendingTap.y-d.ly)<38) {
+        stopTap(); skyZoom(S.map.zoom*1.7,p,p,S.map); return;
+      }
+      stopTap();
+      pendingTap = {x:d.lx,y:d.ly,timer:window.setTimeout(function () {
+        pendingTap = null; tap(d.lx,d.ly);
+      },300)};
+    }
+    function mid(t) {
+      return pt({clientX:(t[0].clientX+t[1].clientX)/2,clientY:(t[0].clientY+t[1].clientY)/2});
     }
     cv.addEventListener('touchstart', function (e) {
       e.preventDefault();
@@ -1853,7 +1933,7 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
         var p = pt(t[0]);
         drag = { x: t[0].clientX, y: t[0].clientY, px: S.map.px, py: S.map.py, moved: false, lx: p[0], ly: p[1] };
       } else if (t.length === 2) {
-        drag = { pinch: dist(t[0], t[1]), zoom: S.map.zoom, moved: true };
+        stopTap(); drag = { pinch: Math.max(1,dist(t[0], t[1])), focus:mid(t), px:S.map.px, py:S.map.py, zoom: S.map.zoom, moved: true };
       }
     }, { passive: false });
     cv.addEventListener('touchmove', function (e) {
@@ -1861,20 +1941,19 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
       if (!drag) { return; }
       var t = e.touches;
       if (t.length === 2 && drag.pinch) {
-        S.map.zoom = Math.max(1, Math.min(5, drag.zoom * dist(t[0], t[1]) / drag.pinch));
-        if (S.map.zoom === 1) { S.map.px = 0; S.map.py = 0; }
-        drawMap();
+        skyZoom(drag.zoom*dist(t[0],t[1])/drag.pinch,drag.focus,mid(t),drag);
       } else if (t.length === 1 && !drag.pinch) {
         var dx = t[0].clientX - drag.x, dy = t[0].clientY - drag.y;
-        if (Math.abs(dx) + Math.abs(dy) > 8) { drag.moved = true; }
-        if (drag.moved && S.map.zoom > 1) { S.map.px = drag.px + dx; S.map.py = drag.py + dy; drawMap(); }
+        if (Math.abs(dx) + Math.abs(dy) > 8) { stopTap(); drag.moved = true; }
+        if (drag.moved && S.map.zoom > 1) { skyPosition(S.map.zoom,drag.px+dx,drag.py+dy); drawMap(); }
       }
     }, { passive: false });
     cv.addEventListener('touchend', function (e) {
       e.preventDefault();
-      if (drag && !drag.moved) { tap(drag.lx, drag.ly); }
-      if (e.touches.length === 0) { drag = null; }
+      if (!e.touches.length) { release(drag); drag = null; }
     }, { passive: false });
+    cv.addEventListener('touchcancel', function () { stopTap(); drag = null; });
+    cv.addEventListener('mouseleave', function () { if (drag && drag.mouse) { drag = null; } });
     cv.addEventListener('mousedown', function (e) {
       var p = pt(e);
       drag = { x: e.clientX, y: e.clientY, px: S.map.px, py: S.map.py, moved: false, lx: p[0], ly: p[1], mouse: true };
@@ -1882,11 +1961,11 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
     cv.addEventListener('mousemove', function (e) {
       if (!drag || !drag.mouse) { return; }
       var dx = e.clientX - drag.x, dy = e.clientY - drag.y;
-      if (Math.abs(dx) + Math.abs(dy) > 5) { drag.moved = true; }
-      if (drag.moved && S.map.zoom > 1) { S.map.px = drag.px + dx; S.map.py = drag.py + dy; drawMap(); }
+      if (Math.abs(dx) + Math.abs(dy) > 5) { stopTap(); drag.moved = true; }
+      if (drag.moved && S.map.zoom > 1) { skyPosition(S.map.zoom,drag.px+dx,drag.py+dy); drawMap(); }
     });
     cv.addEventListener('mouseup', function () {
-      if (drag && drag.mouse && !drag.moved) { tap(drag.lx, drag.ly); }
+      if (drag && drag.mouse) { release(drag); }
       drag = null;
     });
   }
@@ -2430,6 +2509,9 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
 
   /* ---------- Rendu general ---------- */
   function render() {
+    stopTap();
+    if (S.view !== 'carte') { mapFull = false; }
+    document.body.setAttribute('data-sky',mapFull ? 'full' : 'normal');
     document.body.setAttribute('data-mode', S.mode);
     var tabs = '';
     for (var i = 0; i < VIEWS.length; i++) {
@@ -2516,12 +2598,14 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
     if (a === 'show') { S.map.sel = el.getAttribute('data-id'); S.map.star = null; go('carte'); return; }
     if (a === 'note') { openObservation(el.getAttribute('data-id')); return; }
     if (a === 'unsel') { S.map.sel = null; S.map.star = null; drawMap(); mapInfo(); return; }
+    if (a === 'sky-full') { mapFull = !mapFull; render(); $('main').scrollTop = 0; return; }
     if (a === 'zin' || a === 'zout') {
-      S.map.zoom = Math.max(1, Math.min(5, S.map.zoom * (a === 'zin' ? 1.5 : 1 / 1.5)));
-      if (S.map.zoom < 1.05) { S.map.zoom = 1; S.map.px = 0; S.map.py = 0; }
-      drawMap(); return;
+      stopTap();
+      var middle = [cw/2,chh/2];
+      skyZoom(S.map.zoom*(a === 'zin' ? 1.5 : 1/1.5),middle,middle,S.map);
+      return;
     }
-    if (a === 'zreset') { S.map.zoom = 1; S.map.px = 0; S.map.py = 0; drawMap(); return; }
+    if (a === 'zreset') { stopTap(); S.map.zoom = 1; S.map.px = 0; S.map.py = 0; drawMap(); return; }
     if (a === 'lines' || a === 'names') { S.map[a] = !S.map[a]; render(); return; }
     if (a === 'gpart') { S.guide.part = parseInt(el.getAttribute('data-i'), 10); sset('guide', S.guide); render(); $('main').scrollTop = 0; return; }
     if (a === 'gprev' || a === 'gnext' || a === 'gstep') {
@@ -2626,6 +2710,9 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
   }
 
   function start() {
+    document.addEventListener('keydown',function (e) {
+      if (mapFull && e.keyCode === 27) { act('sky-full',null); }
+    },false);
     try { initTime(); } catch (e) { S.time = null; }
     if (window.location.hash === '#pointer') { S.view = 'pointer'; }
     document.addEventListener('click', function (e) {
