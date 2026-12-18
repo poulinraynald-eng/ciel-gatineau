@@ -659,7 +659,7 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
 /* Compagnon de telescope - application. Syntaxe ES5 uniquement (Safari iOS 12). */
 (function () {
   'use strict';
-  var VERSION = '1.7.0';
+  var VERSION = '1.8.0';
   var FOCALE = 2032; /* NexStar 8SE, en mm */
   var CHAMP_APPARENT = 50; /* degres, valeur typique d'un oculaire Plossl */
 
@@ -1330,6 +1330,50 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
       'vers ' + (/^[eo]/.test(dir) ? 'l’' : 'le ') + dir;
     return 'À ' + Math.round(s.alt) + '° de hauteur, ' + where + ', ' + what + '.';
   }
+  /* Navigation temporaire depuis le plan, sans modifier l'heure de la séance. */
+  var planVisit = null, planHelp = {};
+
+  function planButtons(p) {
+    var id = esc(p.item.id), panel = 'plan-help-' + id;
+    var open = !!planHelp[p.item.id];
+    var attrs = ' type="button" class="btn" data-id="' + id + '"';
+    return '<div class="row-btn" role="group" aria-label="' + esc(p.item.name) + '">' +
+      '<button' + attrs + ' data-act="plan-map" data-time="' + p.slot.time + '">Voir sur la carte</button>' +
+      '<button' + attrs + ' data-act="plan-help" aria-expanded="' + open +
+      '" aria-controls="' + panel + '">Comment le trouver</button>' +
+      '<button' + attrs + ' data-act="plan-note">Noter mon observation</button></div>' +
+      '<div class="note" id="' + panel + '"' + (open ? '' : ' hidden') + '>' +
+      '<strong>Sur la manette, après l’alignement</strong><br>' +
+      esc(goTo(p.item)) + '<br>À ' + esc(fHeure(new Date(p.slot.time))) + ' · ' +
+      esc(CielAstro.direction(p.slot.az)) + ', à ' + Math.round(p.slot.alt) + '° de hauteur.</div>';
+  }
+
+  function planReturnButton() {
+    return planVisit ? '<button type="button" class="btn" data-act="plan-back">Retour au plan de soirée</button>' : '';
+  }
+
+  function leavePlanMap() {
+    if (!planVisit || !planVisit.map) { return; }
+    S.time = planVisit.time;
+    S.autoNight = planVisit.auto;
+    S.map = planVisit.map;
+    planVisit.map = null;
+  }
+
+  function openObservation(id) {
+    var draft = S.logDraft;
+    S.logMsg = '';
+    if (draft && (draft.note || draft.eye || draft.other)) {
+      if (draft.id !== id) {
+        S.logMsg = 'Tu as un brouillon en cours. Termine-le avant de changer de cible.';
+      }
+    } else {
+      S.logDraft = { id: id, other: '', note: '', eye: '' };
+    }
+    leavePlanMap();
+    go('carnet');
+  }
+
   function renderPlanSoiree(c) {
     var rows = planPositions(c), meteo = planPrevisions(rows), plan = planChoix(c, meteo);
     var h = '<h2>Plan de soirée</h2>', hour = 3600000, times = [], index = {};
@@ -1507,7 +1551,7 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
           '<p style="margin:6px 0"><strong style="color:var(--' + tone + ')">' + label +
           '</strong><span class="small">' + esc(details) + '</span></p>' +
           '<p>' + esc(planRaison(p.item, p.slot)) + '</p>' +
-          '<p class="small">Oculaire conseillé · ' + esc(w && w.shake ? eyeAdvice('faible') : planOculaire(p.item)) + '.</p></div>';
+          '<p class="small">Oculaire conseillé · ' + esc(w && w.shake ? eyeAdvice('faible') : planOculaire(p.item)) + '.</p>' + planButtons(p) + '</div>';
       }
       h += '</div>';
     }
@@ -1760,7 +1804,7 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
     el.className = h ? 'map-info open' : 'map-info';
   }
   function renderCarte() {
-    var h = timeBar();
+    var h = planReturnButton() + timeBar();
     h += '<div class="map-wrap"><div class="map-box" id="map-box"><canvas id="sky"></canvas></div>';
     h += '<div class="map-tools">';
     h += '<button type="button" class="btn small" data-act="zin" aria-label="Agrandir">+</button>';
@@ -2271,7 +2315,8 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
   function renderCarnet() {
     var d = S.logDraft || { id: '', other: '', note: '', eye: '' };
     var a = allTargets();
-    var h = '<div class="card form"><h3>Nouvelle observation</h3>';
+    var h = planReturnButton() + '<div class="card form"><h3>Nouvelle observation</h3>';
+    if (S.logMsg) { h += '<p class="note" role="status">' + esc(S.logMsg) + '</p>'; }
     h += '<label for="log-id">Cible</label><select id="log-id"><option value="">Choisir…</option>';
     for (var i = 0; i < a.length; i++) { h += '<option value="' + esc(a[i][0]) + '"' + (d.id === a[i][0] ? ' selected' : '') + '>' + esc(a[i][1]) + '</option>'; }
     h += '<option value="autre"' + (d.id === 'autre' ? ' selected' : '') + '>Autre…</option></select>';
@@ -2279,7 +2324,7 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
     h += '<label for="log-eye">Oculaire utilisé</label><input type="text" id="log-eye" value="' + esc(d.eye || '') + '" placeholder="par exemple 25 mm" autocomplete="off">';
     h += '<label for="log-note">Ce que j\'ai vu</label><textarea id="log-note" rows="4">' + esc(d.note || '') + '</textarea>';
     h += '<div class="row-btn"><button type="button" class="btn primary" data-act="logsave">Enregistrer</button></div>';
-    if (S.logMsg) { h += '<p class="note">' + esc(S.logMsg) + '</p>'; }
+
     h += '</div>';
     h += '<h2>Mes observations <span class="count">' + S.log.length + '</span></h2>';
     if (!S.log.length) {
@@ -2413,7 +2458,39 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
   /* ---------- Actions ---------- */
   function act(a, el) {
     var d;
-    if (a === 'view') { go(el.getAttribute('data-v')); return; }
+    if (a === 'view' || a === 'plan-back') {
+      var dest = a === 'plan-back' ? 'soir' : el.getAttribute('data-v');
+      if (planVisit && dest !== S.view) {
+        var savedTop = planVisit.top;
+        leavePlanMap();
+        planVisit = null;
+        go(dest);
+        if (dest === 'soir') { $('main').scrollTop = savedTop; }
+        return;
+      }
+      go(dest);
+      return;
+    }
+    if (a === 'plan-help') {
+      var panel = $(el.getAttribute('aria-controls'));
+      if (!panel) { return; }
+      var show = el.getAttribute('aria-expanded') !== 'true';
+      planHelp[el.getAttribute('data-id')] = show;
+      el.setAttribute('aria-expanded', show ? 'true' : 'false');
+      panel.hidden = !show;
+      return;
+    }
+    if (a === 'plan-map' || a === 'plan-note') {
+      var target = el.getAttribute('data-id');
+      planVisit = { top: $('main').scrollTop, time: S.time, auto: S.autoNight, map: null };
+      if (a === 'plan-note') { openObservation(target); return; }
+      planVisit.map = S.map;
+      S.map = { zoom: 1, px: 0, py: 0, lines: S.map.lines, names: S.map.names, sel: target, star: null };
+      S.time = new Date(Number(el.getAttribute('data-time')));
+      S.autoNight = false;
+      go('carte');
+      return;
+    }
     if (a === 'toggle-mode' || a === 'mode') {
       S.mode = a === 'mode' ? el.getAttribute('data-m') : (S.mode === 'jour' ? 'nuit' : 'jour');
       sset('mode', S.mode); readDraft(); render(); return;
@@ -2429,7 +2506,7 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
       S.time = n.dark ? null : n.start; S.autoNight = false; render(); return;
     }
     if (a === 'show') { S.map.sel = el.getAttribute('data-id'); S.map.star = null; go('carte'); return; }
-    if (a === 'note') { S.logDraft = { id: el.getAttribute('data-id'), other: '', note: '', eye: '' }; S.logMsg = ''; S.view = 'carnet'; sset('view', 'carnet'); render(); $('main').scrollTop = 0; return; }
+    if (a === 'note') { openObservation(el.getAttribute('data-id')); return; }
     if (a === 'unsel') { S.map.sel = null; S.map.star = null; drawMap(); mapInfo(); return; }
     if (a === 'zin' || a === 'zout') {
       S.map.zoom = Math.max(1, Math.min(5, S.map.zoom * (a === 'zin' ? 1.5 : 1 / 1.5)));
