@@ -659,7 +659,7 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
 /* Compagnon de telescope - application. Syntaxe ES5 uniquement (Safari iOS 12). */
 (function () {
   'use strict';
-  var VERSION = '1.5.0';
+  var VERSION = '1.5.1';
   var FOCALE = 2032; /* NexStar 8SE, en mm */
   var CHAMP_APPARENT = 50; /* degres, valeur typique d'un oculaire Plossl */
 
@@ -1857,6 +1857,7 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
     h += '<h2>Mes observations <span class="count">' + S.log.length + '</span></h2>';
     if (!S.log.length) {
       h += '<p class="empty">Ton carnet est vide. Ta première entrée apparaîtra ici.</p>';
+      h += '<h2>Copie de sécurité</h2><p class="small">Ton carnet est vide pour l\'instant : rien à copier. Dès ta première observation, ta copie apparaîtra ici, prête à t\'envoyer par courriel.</p>';
     } else {
       h += '<div class="loglist">';
       for (var j = 0; j < S.log.length; j++) {
