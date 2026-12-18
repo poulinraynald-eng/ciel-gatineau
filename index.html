@@ -659,7 +659,7 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
 /* Compagnon de telescope - application. Syntaxe ES5 uniquement (Safari iOS 12). */
 (function () {
   'use strict';
-  var VERSION = '1.4.2';
+  var VERSION = '1.5.0';
   var FOCALE = 2032; /* NexStar 8SE, en mm */
   var CHAMP_APPARENT = 50; /* degres, valeur typique d'un oculaire Plossl */
 
@@ -1838,6 +1838,7 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
       var e = S.log[i];
       out += '\n' + fDateHeure(new Date(e.t)) + ' ' + new Date(e.t).getFullYear() + '\n' + (e.id === 'autre' ? e.other : targetName(e.id)) + (e.eye ? ' — oculaire ' + e.eye : '') + '\n' + (e.note || '') + '\n';
     }
+    out += '\nCIEL-CARNET ' + JSON.stringify(S.log) + '\n';
     return out;
   }
   function renderCarnet() {
@@ -1869,6 +1870,10 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
       h += '<textarea id="log-export" class="export" rows="8" readonly>' + esc(exportText()) + '</textarea>';
       h += '<div class="row-btn"><a class="btn ghost" href="mailto:?subject=' + encodeURIComponent('Carnet d\'observation') + '&amp;body=' + encodeURIComponent(exportText()) + '">Envoyer par courriel</a></div>';
     }
+    h += '<h2>Restaurer une copie</h2><p class="small">Colle ici la copie de sécurité complète (le bloc qui commence par CIEL-CARNET), puis touche Restaurer. Les observations déjà présentes ne sont pas doublées, rien n\'est effacé.</p>';
+    h += '<textarea id="log-import" class="export" rows="6" placeholder="Colle ta copie ici"></textarea>';
+    h += '<div class="row-btn"><button type="button" class="btn primary" data-act="logimport">Restaurer</button></div>';
+    if (S.importMsg) { h += '<p class="note">' + esc(S.importMsg) + '</p>'; }
     if (!storageOk) { h += '<p class="banner">L\'enregistrement n\'est pas disponible dans ce navigateur : le carnet sera perdu à la fermeture de la page.</p>'; }
     return h;
   }
@@ -2022,6 +2027,29 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
       S.log.unshift({ t: Date.now(), id: d.id, other: d.other, note: d.note, eye: d.eye });
       sset('log', S.log);
       S.logDraft = null; S.logMsg = storageOk ? 'Observation enregistrée.' : 'Observation notée, mais ce navigateur ne peut pas la conserver.';
+      cache.key = null; render(); return;
+    }
+    if (a === 'logimport') {
+      readDraft();
+      var txt = $('log-import') ? $('log-import').value : '';
+      var m = txt.match(/CIEL-CARNET\s+(\[.*\])/);
+      if (!m) { S.importMsg = 'Copie non reconnue : colle le bloc complet qui commence par CIEL-CARNET.'; render(); return; }
+      var arr;
+      try { arr = JSON.parse(m[1]); } catch (e) { S.importMsg = 'Copie illisible : le bloc semble incomplet.'; render(); return; }
+      if (!arr || typeof arr.length !== 'number') { S.importMsg = 'Copie illisible : aucune observation trouvée.'; render(); return; }
+      var seen = {};
+      for (var i2 = 0; i2 < S.log.length; i2++) { seen[S.log[i2].t + '|' + S.log[i2].id] = 1; }
+      var added = 0;
+      for (var j2 = 0; j2 < arr.length; j2++) {
+        var e2 = arr[j2];
+        if (!e2 || typeof e2.t !== 'number' || !e2.id) { continue; }
+        if (seen[e2.t + '|' + e2.id]) { continue; }
+        S.log.push({ t: e2.t, id: String(e2.id), other: String(e2.other || ''), note: String(e2.note || ''), eye: String(e2.eye || '') });
+        seen[e2.t + '|' + e2.id] = 1; added++;
+      }
+      S.log.sort(function (x, y) { return y.t - x.t; });
+      sset('log', S.log);
+      S.importMsg = added ? ('Restauré : ' + added + ' observation(s) ajoutée(s), aucun doublon.') : 'Rien à ajouter : tout était déjà dans ton carnet.';
       cache.key = null; render(); return;
     }
     if (a === 'logdel') {
