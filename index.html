@@ -659,7 +659,7 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
 /* Compagnon de telescope - application. Syntaxe ES5 uniquement (Safari iOS 12). */
 (function () {
   'use strict';
-  var VERSION = '1.5.1';
+  var VERSION = '1.6.0';
   var FOCALE = 2032; /* NexStar 8SE, en mm */
   var CHAMP_APPARENT = 50; /* degres, valeur typique d'un oculaire Plossl */
 
@@ -1088,6 +1088,212 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
   }
 
   /* ---------- Vue : Ce soir ---------- */
+  function planPositions(c) {
+    if (planPositions.source === c) { return planPositions.rows; }
+    var start = Math.max(c.date.getTime(), c.night.start.getTime());
+    var end = c.night.end.getTime();
+    if (start - c.date.getTime() > 12 * 3600000 && c.night.sunAlt < -10) {
+      var check = CielAstro.night(new Date(c.date.getTime() + 10 * 60000));
+      if (check.dark) {
+        start = check.start.getTime();
+        end = check.end.getTime();
+      }
+    }
+    var first = Math.ceil(start / 60000) * 60000;
+    var step = 15 * 60000;
+    var rows = [], i, t, d, rot, m, it, pos, row;
+    for (i = 0; i < c.items.length; i++) {
+      it = c.items[i];
+      if ((it.cat === 'sol' && it.id !== 'Moon') || it.gk === 'M') {
+        rows.push({ item: it, slots: [] });
+      }
+    }
+    for (t = first; t + step <= end; t += step) {
+      d = new Date(t);
+      rot = CielAstro.matrix(d);
+      m = CielAstro.bodyAltAz('Moon', d, true);
+      for (i = 0; i < rows.length; i++) {
+        row = rows[i];
+        it = row.item;
+        pos = it.cat === 'sol' ? CielAstro.bodyAltAz(it.body, d, true) :
+          CielAstro.fixedAltAz(rot, it.ra, it.dec);
+        if (pos.alt >= (it.cat === 'sol' ? 10 : 20)) {
+          row.slots.push({ time: t, alt: pos.alt, az: pos.az,
+            bright: m.alt > 0 && m.frac > 0.5 });
+        }
+      }
+    }
+    planPositions.source = c;
+    planPositions.rows = rows;
+    return rows;
+  }
+  function planPrevisions(rows) {
+    var hour = 3600000, age = WX ? Date.now() - WX.t : NaN;
+    var info = { slots: {}, active: false, missing: false, wet: false, cloudy: false,
+      note: 'Météo indisponible pour ces heures.' };
+    var index = {}, i, j, t, k, a, b, cc, pp, pr, w, slots;
+    if (!WX || !WX.time || !isNum(WX.t)) { return info; }
+    if (WX.lat !== S.site.lat || WX.lon !== S.site.lon) {
+      info.note = 'La prévision concerne un autre lieu.';
+      return info;
+    }
+    if (age < 0 || age >= 6 * hour) {
+      info.note = 'Prévision à actualiser avant de sortir.';
+      return info;
+    }
+    for (i = 0; i < WX.time.length; i++) {
+      if (isNum(WX.time[i])) { index[WX.time[i] * 1000] = i; }
+    }
+    for (i = 0; i < rows.length; i++) {
+      slots = rows[i].slots;
+      for (j = 0; j < slots.length; j++) {
+        t = slots[j].time;
+        if (info.slots[t]) { continue; }
+        w = { cloud: 0, risk: 0, blocked: false, missing: false };
+        info.slots[t] = w;
+        for (k = Math.floor(t / hour) * hour; k < t + 900000; k += hour) {
+          a = index[k];
+          b = index[k + hour];
+          cc = at(WX.cc, a);
+          pp = at(WX.pp, b);
+          pr = at(WX.pr, b);
+          if ((pr !== null && pr > 0) || (pp !== null && pp >= 50)) {
+            info.wet = true;
+            w.blocked = true;
+          }
+          if (cc !== null && cc > 60) {
+            info.cloudy = true;
+            w.blocked = true;
+          }
+          if (w.blocked) { info.active = true; break; }
+          if (cc === null || cc < 0 || pp === null || pp < 0 || pr === null || pr < 0) {
+            w.missing = true;
+            continue;
+          }
+          w.cloud = Math.max(w.cloud, cc);
+          w.risk = Math.max(w.risk, pp);
+        }
+        if (!w.blocked && w.missing) { info.missing = true; }
+        if (!w.missing && !w.blocked) { info.active = true; }
+      }
+    }
+    if (info.active) {
+      info.note = 'Prévision Open-Meteo reçue le ' + fDateHeure(new Date(WX.t)) + '.';
+      if (info.missing) { info.note += ' Heures sans données complètes écartées.'; }
+    }
+    return info;
+  }
+  function planChoix(c, conditions) {
+    var rows = planPositions(c), seen = {}, used = {}, taken = {}, out = [];
+    var meteo = conditions || planPrevisions(rows), w;
+    var i, j, row, it, slot, best, score, entry, planet = false;
+    for (i = 0; i < S.log.length; i++) {
+      entry = S.log[i];
+      if (entry && entry.id) { seen['$' + entry.id] = true; }
+    }
+    while (out.length < 5) {
+      best = null;
+      for (i = 0; i < rows.length; i++) {
+        row = rows[i];
+        it = row.item;
+        if (used['$' + it.id]) { continue; }
+        for (j = 0; j < row.slots.length; j++) {
+          slot = row.slots[j];
+          if (taken[slot.time]) { continue; }
+          w = meteo.active ? meteo.slots[slot.time] : null;
+          if (w && (w.blocked || w.missing)) { continue; }
+          score = slot.alt - 10 * (it.diff - 1);
+          if (it.moon && slot.bright) { score -= 25; }
+          if (!planet && it.cat === 'sol' && slot.alt >= 30) { score += 25; }
+          if (w) {
+            score -= w.cloud * (it.moon ? 0.8 : 0.5) + w.risk * 0.5;
+            if (w.cloud > 30 || w.risk >= 30) { score -= 125; }
+          }
+          if (seen['$' + it.id]) { score -= 300; }
+          if (!best || score > best.score ||
+              (score === best.score && slot.time < best.slot.time)) {
+            best = { item: it, slot: slot, score: score, seen: !!seen['$' + it.id] };
+          }
+        }
+      }
+      if (!best) { break; }
+      used['$' + best.item.id] = true;
+      taken[best.slot.time] = true;
+      if (best.item.cat === 'sol') { planet = true; }
+      out.push(best);
+    }
+    out.sort(function (a, b) { return a.slot.time - b.slot.time; });
+    return out;
+  }
+  function planOculaire(it) {
+    var want = it.eye === 'fort' ? 'fort grossissement' :
+      (it.eye === 'moyen' ? 'grossissement moyen' : 'faible grossissement');
+    var have = [];
+    for (var i = 0; i < S.eyes.length; i++) {
+      var v = parseFloat(S.eyes[i]);
+      if (v > 0) { have.push(v); }
+    }
+    if (!have.length) { return want; }
+    have.sort(function (a, b) { return b - a; });
+    var pick = it.eye === 'fort' ? have[have.length - 1] :
+      (it.eye === 'moyen' && have.length > 1 ? have[1] : have[0]);
+    return want + ', oculaire de ' + pick + ' mm';
+  }
+  function planRaison(it, s) {
+    var details = {
+      M34: 'cherche les petits groupes d’étoiles au centre de cet amas',
+      M35: 'essaie de repérer les chaînes d’étoiles de cet amas',
+      M36: 'repère les étoiles brillantes au centre de cet amas compact',
+      M37: 'cherche l’étoile orangée parmi les nombreuses étoiles plus pâles',
+      M38: 'essaie de voir la croix que dessinent les étoiles de cet amas',
+      M42: 'cherche les quatre étoiles au cœur de la nébuleuse d’Orion',
+      M45: 'compare les étoiles bleutées des Pléiades à faible grossissement',
+      M57: 'cherche le petit anneau de lumière autour du centre sombre',
+      Jupiter: 'cherche les bandes de Jupiter et ses petites lunes',
+      Saturn: 'essaie de distinguer les anneaux de Saturne',
+      Mars: 'repère la teinte orangée de Mars',
+      Venus: 'regarde quelle partie de Vénus est éclairée',
+      Mercury: 'essaie de distinguer la forme de Mercure',
+      Uranus: 'cherche le petit disque bleu-vert d’Uranus',
+      Neptune: 'cherche le minuscule disque bleuté de Neptune'
+    };
+    var what = details[it.id];
+    if (!what) {
+      if (/galaxie/i.test(it.type)) { what = 'cherche le centre plus lumineux de cette galaxie'; }
+      else if (/nébuleuse|supernova/i.test(it.type)) { what = 'essaie de distinguer les contours du nuage de gaz'; }
+      else if (/globulaire/i.test(it.type)) { what = 'cherche les étoiles en bordure de cet amas compact'; }
+      else { what = 'repère les dessins que forment les étoiles de cet amas'; }
+    }
+    var dir = CielAstro.direction(s.az);
+    var where = s.alt >= 80 ? 'presque au-dessus de toi' :
+      'vers ' + (/^[eo]/.test(dir) ? 'l’' : 'le ') + dir;
+    return 'À ' + Math.round(s.alt) + '° de hauteur, ' + where + ', ' + what + '.';
+  }
+  function renderPlanSoiree(c) {
+    var rows = planPositions(c);
+    var meteo = planPrevisions(rows);
+    var plan = planChoix(c, meteo);
+    var h = '<h2>Plan de soirée</h2>';
+    if (c.moonBother) {
+      h += '<p class="banner">La Lune est brillante ce soir : les galaxies et les nébuleuses pâles seront délavées. Le plan mise sur les planètes et les amas.</p>';
+    }
+    if (!plan.length) {
+      h += '<p class="empty">Aucune période favorable cette nuit selon le ciel et la météo. Pas la peine de sortir le télescope.</p>';
+      h += '<p class="small">' + esc(meteo.note) + '</p>';
+      return h;
+    }
+    h += '<div class="later">';
+    for (var i = 0; i < plan.length; i++) {
+      var p = plan[i], d = new Date(p.slot.time);
+      var w = meteo.active ? meteo.slots[p.slot.time] : null;
+      var wx = w ? ' · nuages ' + Math.round(w.cloud) + ' %, précipitations ' + Math.round(w.risk) + ' %' : '';
+      h += '<div class="later-row"><span class="lr-time">' + esc(fHeure(d)) + '</span><span class="lr-name">' +
+        esc(p.item.name) + (p.seen ? ' (déjà vu)' : ' (découverte)') + '</span></div>';
+      h += '<p class="small">' + esc(planRaison(p.item, p.slot)) + ' ' + esc(planOculaire(p.item)) + esc(wx) + '.</p>';
+    }
+    h += '</div><p class="small">' + esc(meteo.note) + '</p>';
+    return h;
+  }
   function renderSoir() {
     var c = compute(now());
     var n = c.night, mo = c.moon;
@@ -1105,9 +1311,7 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
     h += '</div>';
     h += renderMeteo();
     wxAuto();
-    if (c.moonBother) {
-      h += '<p class="banner">La Lune est brillante ce soir : les galaxies et les nébuleuses pâles seront délavées. Mise sur la Lune, les planètes, les étoiles doubles et les amas.</p>';
-    }
+    h += renderPlanSoiree(c);
     var groups = [['sol', 'Lune et planètes'], [1, 'Cibles faciles'], [2, 'Cibles moyennes'], [3, 'Cibles difficiles']];
     var total = 0;
     for (var g = 0; g < groups.length; g++) {
