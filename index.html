@@ -659,7 +659,7 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
 /* Compagnon de telescope - application. Syntaxe ES5 uniquement (Safari iOS 12). */
 (function () {
   'use strict';
-  var VERSION = '1.6.2';
+  var VERSION = '1.7.0';
   var FOCALE = 2032; /* NexStar 8SE, en mm */
   var CHAMP_APPARENT = 50; /* degres, valeur typique d'un oculaire Plossl */
 
@@ -731,14 +731,16 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
   }
   function eyeAdvice(kind) {
     var l = eyeList();
-    if (!l.length) { return 'ton oculaire au plus grand chiffre en millimètres'; }
-    if (kind === 'faible') { return eyeLabel(l[0]); }
-    if (kind === 'fort') {
-      if (l.length > 1) { return eyeLabel(l[l.length - 1]); }
-      return eyeLabel(l[0]) + ' pour trouver, puis un oculaire plus fort si tu en as un';
+    var strong = kind === 'fort';
+    if (!l.length) { return 'Indique tes oculaires dans Réglages pour connaître le grossissement.'; }
+    if (l.length === 1 || l[0] === l[l.length - 1]) {
+      return 'Commence avec ' + eyeLabel(l[0]) +
+        (strong ? '. Si l’image reste stable, un grossissement supérieur pourrait révéler plus de détails' : '');
     }
-    if (l.length > 1) { return eyeLabel(l[0]) + ', puis essaie ' + eyeLabel(l[l.length - 1]); }
-    return eyeLabel(l[0]);
+    if (kind === 'faible') { return eyeLabel(l[0]) + ' pour le champ le plus large'; }
+    return 'Commence avec ' + eyeLabel(l[0]) + (strong ?
+      ', puis essaie ' + eyeLabel(l[l.length - 1]) + ' si l’image reste stable' :
+      '. Pour comparer, essaie aussi ' + eyeLabel(l[l.length - 1]));
   }
 
   /* ---------- Chemin sur la manette ---------- */
@@ -909,16 +911,41 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
   function isNum(v) { return typeof v === 'number' && !isNaN(v); }
   function at(arr, i) { return arr && isNum(arr[i]) ? arr[i] : null; }
   /* Resume de la meteo entre deux instants : moyennes et extremes sur les heures de la fenetre */
+  function wxLimits(i, w) {
+    var wind = at(WX.wi, i), gust = at(WX.gu, i), vis = at(WX.vi, i);
+    var temp = at(WX.te, i), dew = at(WX.dp, i);
+    if (wind >= 25 || gust >= 35) { w.shake = true; }
+    if (vis !== null && vis >= 0 && vis < 1000) { w.fog = true; }
+    if (temp !== null && dew !== null && temp - dew <= 2) { w.dew = true; }
+    if (wind === null || gust === null || vis === null || vis < 0 ||
+        temp === null || dew === null) { w.partial = true; }
+    return w;
+  }
+  function wxReasons(w) {
+    var flags = [];
+    if (w.fog) { flags.push('Visibilité sous 1 km, brouillard possible'); }
+    if (w.shake) { flags.push('Vent ou rafales, image instable possible'); }
+    if (w.dew) { flags.push('Risque de buée, prévois le pare-buée'); }
+    if (w.partial) { flags.push('Certaines mesures météo manquent'); }
+    return flags.join(' · ');
+  }
+  function planClear(w) {
+    return !w.blocked && !w.missing && !w.fog && !w.shake && !w.dew && !w.partial &&
+      w.cloud <= 30 && w.risk < 30;
+  }
   function wxWindow(t0, t1) {
+    var limits = {}, wet = false;
     if (!WX) { return null; }
     var n = 0, cc = 0, pp = -1, te = 99, sp = 99, wi = -1, gu = -1, vi = 1e9, rows = [];
     var nl = 0, lo = 0, mi = 0, hi = 0;
     for (var i = 0; i < WX.time.length; i++) {
       var ms = WX.time[i] * 1000;
-      if (ms < t0 - 1800000 || ms > t1) { continue; }
+      if (ms + 3600000 <= t0 || ms >= t1) { continue; }
+      wxLimits(i, limits);
+      if (at(WX.pr, i + 1) > 0) { wet = true; }
       if (!isNum(WX.cc[i])) { continue; }
       n++; cc += WX.cc[i];
-      var r = { d: new Date(ms), cc: WX.cc[i], pp: at(WX.pp, i), te: at(WX.te, i), wi: at(WX.wi, i),
+      var r = { d: new Date(ms), cc: WX.cc[i], pp: at(WX.pp, i + 1), te: at(WX.te, i), wi: at(WX.wi, i),
         lo: at(WX.lo, i), mi: at(WX.mi, i), hi: at(WX.hi, i), gu: at(WX.gu, i), vi: at(WX.vi, i) };
       var dp = at(WX.dp, i);
       r.sp = r.te !== null && dp !== null ? r.te - dp : null;
@@ -941,6 +968,9 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
     else if (avg <= 60) { v = [2, 'Partiellement nuageux']; }
     else if (veil) { v = [2, 'Voile de nuages élevés', 'La Lune, les planètes et les étoiles doubles restent visibles ; les galaxies et les nébuleuses seront délavées']; }
     else { v = [3, 'Ciel couvert']; }
+    if (v[0] === 1 && (wxReasons(limits) || wet || pp < 0 || pp >= 30)) {
+      v = [2, 'Conditions variables', wet ? 'Précipitations possibles' : (wxReasons(limits) || 'Prévisions incomplètes')];
+    }
     return { n: n, cloud: avg, pp: pp, tmin: te === 99 ? null : te, spread: sp === 99 ? null : sp, wind: wi,
       gust: gu, vis: vi === 1e9 ? null : vi, layers: nl === n ? [lo / nl, mi / nl, hi / nl] : null, verdict: v, rows: rows };
   }
@@ -949,13 +979,13 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
      Niveau 2 : eclaircies (nuages <= 60 %).
      Niveau 3 : voile d'altitude seulement (couches basse et moyenne <= 20 %). */
   function wxHourOk(L, i) {
-    var c = WX.cc[i], p = at(WX.pp, i);
-    if (!isNum(c)) { return false; }
-    if (L === 0) { return c <= 30 && !(p !== null && p >= 30); }
-    if (p !== null && p >= 50) { return false; }
+    var c = at(WX.cc, i), p = at(WX.pp, i + 1), rain = at(WX.pr, i + 1);
+    var limits = wxLimits(i, {});
+    if (c === null || p === null || rain === null || rain > 0 || p >= 50 || limits.fog) { return false; }
+    if (L === 0) { return c <= 30 && p < 30 && !wxReasons(limits); }
     if (L === 1) { return c <= 60; }
-    var l = at(WX.lo, i), m = at(WX.mi, i);
-    return l !== null && m !== null && l <= 20 && m <= 20;
+    var low = at(WX.lo, i), mid = at(WX.mi, i);
+    return low !== null && mid !== null && low <= 20 && mid <= 20;
   }
   function wxBest(t0, t1) {
     if (!WX) { return null; }
@@ -963,7 +993,8 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
       var best = null, cur = null;
       for (var i = 0; i < WX.time.length; i++) {
         var ms = WX.time[i] * 1000;
-        if (ms < t0 - 1800000 || ms > t1) { continue; }
+        if (ms < t0 || ms + 3600000 > t1) { continue; }
+        if (cur && cur.to !== ms) { cur = null; }
         if (wxHourOk(L, i)) {
           if (!cur) { cur = { from: ms, n: 0, sum: 0 }; }
           cur.n++; cur.sum += WX.cc[i]; cur.to = ms + 3600000;
@@ -1003,7 +1034,7 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
     }
     var LBL = ['Ce soir', 'Demain soir', 'Après-demain soir'];
     var VER = ['', 'Bonne soirée pour observer', 'Soirée passable : vise les cibles brillantes', 'Mauvaise soirée pour observer'];
-    var BEST = ['', 'Meilleure fenêtre', 'Éclaircies possibles', 'Ciel voilé seulement'];
+    var BEST = ['', 'Période favorable', 'Conditions incertaines', 'Voile possible, hors plan'];
     h += '<div class="wx-nights">';
     for (var i = 0; i < nights.length; i++) {
       var w = nights[i];
@@ -1014,7 +1045,7 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
       if (w.best) {
         h += '<span class="wx-best">' + BEST[w.best.level] + (w.best.all ? ' : toute la nuit' : ' : de ' + esc(fHeure(w.best.from)) + ' à ' + esc(fHeure(w.best.to))) + ' (nuages ' + Math.round(w.best.cloud) + ' %)</span>';
       } else {
-        h += '<span class="wx-best">Aucune éclaircie prévue de la nuit</span>';
+        h += '<span class="wx-best">Aucune période de deux heures repérée</span>';
       }
       h += '</div>';
     }
@@ -1154,6 +1185,8 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
         for (k = Math.floor(t / hour) * hour; k < t + 900000; k += hour) {
           a = index[k];
           b = index[k + hour];
+          wxLimits(a, w);
+          if (w.fog) { w.blocked = true; }
           cc = at(WX.cc, a);
           pp = at(WX.pp, b);
           pr = at(WX.pr, b);
@@ -1183,9 +1216,47 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
     }
     return info;
   }
+  var sessionMinutes = sget('sessionMinutes', 0);
+  var sessionOptions = [30, 60, 90, 120, 0];
+  if (sessionOptions.indexOf(sessionMinutes) < 0) { sessionMinutes = 0; }
+
+  function planSession(rows, meteo) {
+    if (!sessionMinutes) { return null; }
+    var step = 900000, count = sessionMinutes / 15, slots = {}, times = [];
+    var i, j, t, w, best = null, n, clear, score, slot;
+    for (i = 0; i < rows.length; i++) {
+      for (j = 0; j < rows[i].slots.length; j++) {
+        slot = rows[i].slots[j];
+        t = slot.time;
+        w = meteo.active ? meteo.slots[t] : null;
+        if (w && (w.blocked || w.missing)) { continue; }
+        if (!slots[t]) {
+          times.push(t);
+          slots[t] = { clear: w && planClear(w) ? 1 : 0, quality: 0 };
+        }
+        slots[t].quality = Math.max(slots[t].quality, slot.alt - (w ? w.cloud / 2 + w.risk / 2 : 0));
+      }
+    }
+    times.sort(function (a, b) { return a - b; });
+    for (i = 0; i < times.length; i++) {
+      t = times[i]; clear = 0; score = 0;
+      for (n = 0; n < count && slots[t + n * step]; n++) {
+        clear += slots[t + n * step].clear;
+        score += slots[t + n * step].quality;
+      }
+      if (!best || n > best.n || (n === best.n && (clear > best.clear ||
+          (clear === best.clear && score > best.score)))) {
+        best = { from: t, to: t + n * step, n: n, clear: clear, score: score };
+      }
+    }
+    return best;
+  }
+
   function planChoix(c, conditions) {
     var rows = planPositions(c), seen = {}, used = {}, taken = {}, out = [];
     var meteo = conditions || planPrevisions(rows), w;
+    var session = planSession(rows, meteo);
+    meteo.session = session;
     var i, j, row, it, slot, best, score, entry, planet = false;
     for (i = 0; i < S.log.length; i++) {
       entry = S.log[i];
@@ -1199,6 +1270,7 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
         if (used['$' + it.id]) { continue; }
         for (j = 0; j < row.slots.length; j++) {
           slot = row.slots[j];
+          if (session && (slot.time < session.from || slot.time >= session.to)) { continue; }
           if (taken[slot.time]) { continue; }
           w = meteo.active ? meteo.slots[slot.time] : null;
           if (w && (w.blocked || w.missing)) { continue; }
@@ -1207,7 +1279,8 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
           if (!planet && it.cat === 'sol' && slot.alt >= 30) { score += 25; }
           if (w) {
             score -= w.cloud * (it.moon ? 0.8 : 0.5) + w.risk * 0.5;
-            if (w.cloud > 30 || w.risk >= 30) { score -= 125; }
+            if (!planClear(w)) { score -= 125; }
+            if (w.shake && it.cat === 'sol') { score -= 25; }
           }
           if (seen['$' + it.id]) { score -= 300; }
           if (!best || score > best.score ||
@@ -1225,20 +1298,8 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
     out.sort(function (a, b) { return a.slot.time - b.slot.time; });
     return out;
   }
-  function planOculaire(it) {
-    var want = it.eye === 'fort' ? 'fort grossissement' :
-      (it.eye === 'moyen' ? 'grossissement moyen' : 'faible grossissement');
-    var have = [];
-    for (var i = 0; i < S.eyes.length; i++) {
-      var v = parseFloat(S.eyes[i]);
-      if (v > 0) { have.push(v); }
-    }
-    if (!have.length) { return want; }
-    have.sort(function (a, b) { return b - a; });
-    var pick = it.eye === 'fort' ? have[have.length - 1] :
-      (it.eye === 'moyen' && have.length > 1 ? have[1] : have[0]);
-    return want + ', oculaire de ' + pick + ' mm';
-  }
+  function planOculaire(it) { return eyeAdvice(it.eye); }
+
   function planRaison(it, s) {
     var details = {
       M34: 'cherche les petits groupes d’étoiles au centre de cet amas',
@@ -1277,6 +1338,25 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
     var from, to, prep, mins, span, inside, firstGood = null;
     var names = { hard: 'Défavorable', warn: 'Incertain', good: 'Favorable', muted: 'Données incomplètes' };
 
+    var session = meteo.session, limit, why, isPlanet, sensitive, caution;
+    h += '<div role="group" aria-label="Durée de la séance"><p><strong>Durée de la séance</strong></p>';
+    for (i = 0; i < sessionOptions.length; i++) {
+      mins = sessionOptions[i];
+      h += '<button type="button" class="btn' + (mins === sessionMinutes ? ' on' : '') +
+        '" data-act="session" data-min="' + mins + '" aria-pressed="' + (mins === sessionMinutes) +
+        '">' + (mins ? mins + ' min' : 'Libre') + '</button>';
+    }
+    h += '</div>';
+    if (session) {
+      h += box(!meteo.active ? 'muted' : (session.clear === session.n ? 'good' : 'warn'),
+        'Séance proposée · ' + (session.n * 15) + ' min',
+        stamp(session.from) + ' → ' + stamp(session.to) + '.' +
+        (session.n * 15 < sessionMinutes ? ' La période disponible est plus courte que ta demande.' : '') +
+        (meteo.active && session.clear < session.n ? ' Certaines conditions sont incertaines.' : ''));
+    } else if (!sessionMinutes) {
+      h += '<p class="small">Libre · Jusqu’à cinq cibles réparties sur la nuit.</p>';
+    }
+
     function box(color, title, text) {
       var style = 'var(--' + color + ')';
       return '<div class="card" style="border-left:6px solid ' + style + ';margin-bottom:12px">' +
@@ -1284,7 +1364,7 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
         '<p style="margin:6px 0">' + esc(text) + '</p></div>';
     }
     function favorable(slot) {
-      return slot.cloud <= 30 && slot.risk < 30;
+      return planClear(slot);
     }
     function weather(slot) {
       return 'Nuages ' + Math.round(slot.cloud) + ' % · Risque de précipitations ' + Math.round(slot.risk) + ' %.';
@@ -1327,9 +1407,13 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
         if (cc > 60 || pp >= 50 || pr > 0) { level = 'hard'; }
         else if (cc === null || pp === null || pr === null || cc < 0 || pp < 0 || pr < 0) { level = 'muted'; }
         else { level = cc <= 30 && pp < 30 ? 'good' : 'warn'; }
-        if (!part || part.level !== level || part.rain !== (pr > 0 || pp >= 50) ||
+        limit = wxLimits(index[t], {});
+        why = wxReasons(limit);
+        if (limit.fog) { level = 'hard'; }
+        else if (level === 'good' && why) { level = 'warn'; }
+        if (!part || part.why !== why || part.level !== level || part.rain !== (pr > 0 || pp >= 50) ||
             part.overcast !== (cc > 60) || new Date(t).getHours() === 0) {
-          part = { from: Math.max(start, t), level: level, low: 101, high: -1, risk: -1,
+          part = { why: why, from: Math.max(start, t), level: level, low: 101, high: -1, risk: -1,
             rain: pr > 0 || pp >= 50, overcast: cc > 60 };
           periods.push(part);
         }
@@ -1340,7 +1424,7 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
         }
         if (pp !== null) { part.risk = Math.max(part.risk, Math.round(pp)); }
       }
-      if (best) {
+      if (best && !session) {
         from = best.from;
         to = best.to;
         mins = (to - from) / 60000;
@@ -1349,6 +1433,11 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
         msg = stamp(from) + ' → ' + stamp(to) + '. Durée calculée par blocs complets de 15 minutes avec au moins une cible visible.';
         if (firstGood < from) { msg += ' Première possibilité favorable dès ' + stamp(firstGood) + '.'; }
         h += box('good', 'Plus longue période favorable · ' + span, msg);
+      } else if (!best && plan.length) {
+        h += box('warn', 'Aucune période franchement favorable', 'Les observations proposées restent incertaines.');
+      }
+      if (session || best) {
+        from = session ? session.from : best.from;
         prep = from - 30 * 60000;
         inside = false;
         for (t = Math.floor(prep / hour) * hour; t < from; t += hour) {
@@ -1359,13 +1448,12 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
         msg = inside ? 'Prépare le matériel à l’intérieur. Précipitations possibles ou données incomplètes. Vérifie les conditions avant de sortir le télescope.' :
           'Prévois 30 minutes avant cette période. Vérifie le ciel avant de sortir le télescope.';
         h += box(inside ? 'warn' : 'muted', 'Préparation · ' + stamp(prep), msg);
-      } else if (plan.length) {
-        h += box('warn', 'Aucune période franchement favorable', 'Les observations proposées restent incertaines.');
       }
       h += '<h3>Évolution de la nuit</h3><p class="small">Prévisions horaires. Les heures proposées pour observer peuvent différer de quelques minutes.</p><div class="later" style="margin:8px 0 14px">';
       for (i = 0; i < periods.length; i++) {
         part = periods[i];
         msg = part.high < 0 ? '' : 'Nuages ' + range(part.low, part.high);
+        if (part.why) { msg += (msg ? ' · ' : '') + part.why; }
         if (part.rain) { msg += (msg ? ' · ' : '') + 'Pluie ou neige possible'; }
         if (part.risk >= 0) { msg += (msg ? ' · ' : '') + 'Risque de précipitations jusqu’à ' + part.risk + ' %'; }
         h += '<div style="border-left:5px solid var(--' + part.level + ');padding-left:12px;margin:12px 0">' +
@@ -1394,8 +1482,24 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
         p = plan[i];
         w = meteo.active ? meteo.slots[p.slot.time] : null;
         tone = !w ? 'muted' : (favorable(w) ? 'good' : 'warn');
+        isPlanet = p.item.cat === 'sol';
+        sensitive = !isPlanet && p.item.moon;
+        caution = sensitive && p.slot.bright;
+        if (caution && w) { tone = 'warn'; }
         label = !w ? 'Météo non confirmée' : (favorable(w) ? 'Favorable' : 'Incertain');
+        if (caution && w) { label = 'Incertain'; }
+        label = (isPlanet ? 'Planète' : 'Ciel profond') + ' · ' + label;
         details = w ? ' · ' + weather(w) : '';
+        why = w ? wxReasons(w) : '';
+        if (why) { details += ' ' + why + '.'; }
+        if (isPlanet) {
+          details += w && w.shake ? ' Les vibrations peuvent brouiller les détails. Garde un faible grossissement.' :
+            ' La stabilité de l’air reste à vérifier à l’oculaire.';
+        } else if (caution) {
+          details += ' La lumière de la Lune réduit le contraste de cette cible.';
+        } else if (sensitive && w && w.cloud > 30) {
+          details += ' Les nuages peuvent masquer cette cible pâle.';
+        }
         h += '<div style="border-left:5px solid var(--' + tone + ');padding-left:12px;margin:14px 0">' +
           '<div class="later-row"><span class="lr-time">' + esc(time(p.slot.time)) +
           '</span><span class="lr-name"><strong>' + esc(p.item.name) + '</strong>' +
@@ -1403,11 +1507,12 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
           '<p style="margin:6px 0"><strong style="color:var(--' + tone + ')">' + label +
           '</strong><span class="small">' + esc(details) + '</span></p>' +
           '<p>' + esc(planRaison(p.item, p.slot)) + '</p>' +
-          '<p class="small">Oculaire conseillé · ' + esc(planOculaire(p.item)) + '.</p></div>';
+          '<p class="small">Oculaire conseillé · ' + esc(w && w.shake ? eyeAdvice('faible') : planOculaire(p.item)) + '.</p></div>';
       }
       h += '</div>';
     }
     if (meteo.active) {
+      h += '<p class="small">Le vent et les rafales peuvent faire vibrer le télescope. La Lune gêne surtout les galaxies et les nébuleuses pâles. La turbulence de l’air et la transparence du ciel ne sont pas mesurées.</p>';
       h += '<p class="small">' + esc(meteo.note) + ' Prévisions horaires. Le plan compare les heures d’observation par intervalles de 15 minutes.</p>';
     }
     return h;
@@ -2394,6 +2499,16 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
       S.site = { lat: la, lon: lo }; sset('site', S.site); cache.key = null; render(); return;
     }
     if (a === 'diag') { runDiag(); render(); return; }
+    if (a === 'session') {
+      var duration = Number(el.getAttribute('data-min'));
+      if (sessionOptions.indexOf(duration) < 0) { return; }
+      sessionMinutes = duration;
+      sset('sessionMinutes', duration);
+      var top = $('main').scrollTop;
+      render();
+      $('main').scrollTop = top;
+      return;
+    }
     if (a === 'wx') { wxFetch(true, false); return; }
     if (a === 'ptin' || a === 'ptout') { PT.fov = Math.max(22, Math.min(95, PT.fov * (a === 'ptin' ? 0.75 : 1 / 0.75))); return; }
     if (a === 'ptreset') { PT.user = 0; ori.locked = false; ori.offset = null; ori.flat = 0; ptSensors(); return; }
