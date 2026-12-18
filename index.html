@@ -250,6 +250,10 @@ textarea { resize: vertical; }
   background: var(--surface); border: 1px solid var(--line); border-left-width: 6px; border-radius: 12px;
   padding: 12px 14px; margin: 0 6px 12px;
 }
+.wx-night { min-width: 0; display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; }
+.wx-alerts { margin-top: auto; padding-top: 10px; text-align: center; }
+.wx-night .wx-alerts .chip { display: block; white-space: normal; margin: 5px 0 0; padding: 7px 9px; font-size: 14px; line-height: 1.35; overflow-wrap: break-word; border-radius: 8px; }
+@media (max-width: 699px) { .wx-night { -webkit-flex-basis: 100%; flex-basis: 100%; } }
 .wx-night.v1 { border-left-color: var(--good); }
 .wx-night.v2 { border-left-color: var(--warn); }
 .wx-night.v3 { border-left-color: var(--hard); }
@@ -659,7 +663,7 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
 /* Compagnon de telescope - application. Syntaxe ES5 uniquement (Safari iOS 12). */
 (function () {
   'use strict';
-  var VERSION = '1.8.0';
+  var VERSION = '1.8.1';
   var FOCALE = 2032; /* NexStar 8SE, en mm */
   var CHAMP_APPARENT = 50; /* degres, valeur typique d'un oculaire Plossl */
 
@@ -1047,18 +1051,22 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
       } else {
         h += '<span class="wx-best">Aucune période de deux heures repérée</span>';
       }
+      var alerts = [];
+      if (w.spread !== null && w.spread <= 2) { alerts.push('Risque de buée élevé · Prévois le pare-buée'); }
+      if (w.vis !== null && w.vis < 1000) { alerts.push('Brouillard possible'); }
+      if (w.tmin !== null && w.tmin < 0) { alerts.push('Sous zéro · Garde l’iPad au chaud entre deux regards'); }
+      if (w.gust >= 35) { alerts.push('Rafales jusqu’à ' + Math.round(w.gust) + ' km/h · L’image peut trembler'); }
+      else if (w.wind >= 25) { alerts.push('Vent soutenu · L’image peut trembler'); }
+      if (alerts.length) {
+        h += '<div class="wx-alerts" role="group" aria-label="Avertissements · ' + LBL[w.k] + '">';
+        for (var ai = 0; ai < alerts.length; ai++) { h += '<span class="chip warn">' + esc(alerts[ai]) + '</span>'; }
+        h += '</div>';
+      }
       h += '</div>';
     }
     h += '</div>';
     var t = nights[0].k === 0 ? nights[0] : null;
     if (t) {
-      var flags = '';
-      if (t.spread !== null && t.spread <= 2) { flags += '<span class="chip warn">Risque de buée élevé : mets le pare-buée</span>'; }
-      if (t.vis !== null && t.vis < 1000) { flags += '<span class="chip warn">Brouillard possible</span>'; }
-      if (t.tmin !== null && t.tmin < 0) { flags += '<span class="chip warn">Sous zéro : garde l\'iPad au chaud entre deux regards</span>'; }
-      if (t.gust >= 35) { flags += '<span class="chip warn">Rafales jusqu\'à ' + Math.round(t.gust) + ' km/h : l\'image va trembler</span>'; }
-      else if (t.wind >= 25) { flags += '<span class="chip warn">Vent soutenu : l\'image peut trembler</span>'; }
-      if (flags) { h += '<p class="flags">' + flags + '</p>'; }
       var hasL = !!t.layers;
       h += '<div class="card wx-card"><table class="tbl wx-tbl"><thead><tr><th>Heure</th><th>Nuages</th>' + (hasL ? '<th>Bas · moyens · élevés</th>' : '') + '<th>Précip.</th><th>Temp.</th><th>Vent</th></tr></thead><tbody>';
       for (var j = 0; j < t.rows.length; j++) {
@@ -2378,7 +2386,7 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
       h += '</tbody></table>';
     }
     h += '</div>';
-    h += '<div class="card form"><h3>Mise à jour</h3><p class="txt">Tu utilises la version ' + VERSION + '. Ce bouton efface la copie gardée dans l\'iPad et recharge la plus récente. Ton carnet et tes réglages sont conservés. Il faut être connecté à Internet.</p><div class="row-btn"><button type="button" class="btn" data-act="maj">Chercher une mise à jour</button></div>' + (S.majMsg ? '<p class="note">' + esc(S.majMsg) + '</p>' : '') + '</div>';
+    h += '<div class="card form"><h3>Mise à jour</h3><p class="txt">Tu utilises la version ' + VERSION + '. À l’ouverture, l’application cherche la dernière version en ligne. Si la connexion échoue, elle utilise la copie disponible sur cet appareil. Ton carnet et tes réglages sont conservés.</p><div class="row-btn"><button type="button" class="btn" data-act="maj">Chercher une mise à jour</button></div>' + (S.majMsg ? '<p class="note">' + esc(S.majMsg) + '</p>' : '') + '</div>';
     h += '<div class="card form"><h3>À propos</h3><p class="txt">Compagnon de télescope, version ' + VERSION + '. Conçu pour un Celestron NexStar 8SE avec StarSense AutoAlign, sur un iPad Air sous iOS 12.</p>';
     h += '<p class="small">Positions calculées avec Astronomy Engine (Don Cross, licence MIT). Étoiles, constellations et objets Messier tirés de d3-celestial (Olaf Frohn, licence BSD). Prévisions météo d\'Open-Meteo.com (licence CC BY 4.0). Procédures de la manette d\'après le manuel Celestron StarSense AutoAlign. Les séparations des étoiles doubles sont approximatives.</p></div>';
     h += '</div>';
@@ -2605,18 +2613,16 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
     if (a === 'maj') { updateApp(); return; }
   }
 
-  /* Efface les copies locales de la page puis la recharge depuis le reseau */
+  /* Relancer la navigation sans effacer la copie de secours. */
   function updateApp() {
-    if (navigator.onLine === false) { S.majMsg = 'L\'iPad n\'est pas connecté à Internet : mise à jour impossible pour le moment.'; render(); return; }
-    S.majMsg = 'Recherche en cours…'; render();
-    function reload() { window.location.replace(window.location.pathname + '?maj=' + Date.now()); }
-    try {
-      if (window.caches && window.caches.keys) {
-        window.caches.keys().then(function (keys) {
-          return Promise.all(keys.map(function (k) { return window.caches.delete(k); }));
-        }).then(reload, reload);
-      } else { reload(); }
-    } catch (e) { reload(); }
+    if (navigator.onLine === false) {
+      S.majMsg = 'Hors ligne. La copie actuelle est conservée.';
+      render();
+      return;
+    }
+    S.majMsg = 'Recherche en cours…';
+    render();
+    window.location.replace(window.location.pathname + '?maj=' + Date.now());
   }
 
   function start() {
