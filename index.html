@@ -659,7 +659,7 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
 /* Compagnon de telescope - application. Syntaxe ES5 uniquement (Safari iOS 12). */
 (function () {
   'use strict';
-  var VERSION = '1.6.1';
+  var VERSION = '1.6.2';
   var FOCALE = 2032; /* NexStar 8SE, en mm */
   var CHAMP_APPARENT = 50; /* degres, valeur typique d'un oculaire Plossl */
 
@@ -1272,9 +1272,10 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
   function renderPlanSoiree(c) {
     var rows = planPositions(c), meteo = planPrevisions(rows), plan = planChoix(c, meteo);
     var h = '<h2>Plan de soirée</h2>', hour = 3600000, times = [], index = {};
-    var usable = null, good = null, first = null, last = null, cloudy = false, wet = false;
-    var minCloud = 101, maxCloud = -1, bright = c.moonBother;
-    var i, k, t, w, a, b, cc, pp, pr, rain, clouds, msg, p, tone, label, details;
+    var step = 900000, best = null, run = null, periods = [], part, start, end, level;
+    var i, k, t, w, cc, pp, pr, msg, p, tone, label, details, bright = c.moonBother;
+    var from, to, prep, mins, span, inside, firstGood = null;
+    var names = { hard: 'Défavorable', warn: 'Incertain', good: 'Favorable', muted: 'Données incomplètes' };
 
     function box(color, title, text) {
       var style = 'var(--' + color + ')';
@@ -1290,64 +1291,90 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
     }
     function time(ms) { return fHeure(new Date(ms)); }
 
+    function stamp(ms) {
+      return fDateHeure(new Date(ms));
+    }
+    function range(lo, hi) {
+      return lo === hi ? lo + ' %' : lo + ' à ' + hi + ' %';
+    }
     if (meteo.active) {
       for (i = 0; i < WX.time.length; i++) { index[WX.time[i] * 1000] = i; }
       for (k in meteo.slots) {
         if (Object.prototype.hasOwnProperty.call(meteo.slots, k)) { times.push(Number(k)); }
       }
       times.sort(function (x, y) { return x - y; });
+      /* Ne joindre que les quarts d'heure consécutifs avec une cible disponible. */
       for (i = 0; i < times.length; i++) {
         t = times[i];
         w = meteo.slots[t];
-        if (!w.blocked && !w.missing) {
-          if (usable === null) { usable = t; }
-          if (favorable(w)) { good = t; break; }
-        }
-        if (usable !== null || !w.blocked) { continue; }
-        /* Même intervalle que planPrevisions. La pluie est datée en fin d'heure. */
-        for (k = Math.floor(t / hour) * hour; k < t + 900000; k += hour) {
-          a = index[k];
-          b = index[k + hour];
-          cc = at(WX.cc, a);
-          pp = at(WX.pp, b);
-          pr = at(WX.pr, b);
-          clouds = cc !== null && cc > 60;
-          rain = (pp !== null && pp >= 50) || (pr !== null && pr > 0);
-          if (!clouds && !rain) { continue; }
-          if (first === null) { first = k; }
-          last = k;
-          wet = wet || rain;
-          if (clouds) {
-            cloudy = true;
-            minCloud = Math.min(minCloud, cc);
-            maxCloud = Math.max(maxCloud, cc);
-          }
-        }
+        if (w.blocked || w.missing || !favorable(w)) { run = null; continue; }
+        if (firstGood === null) { firstGood = t; }
+        if (!run || run.to !== t) { run = { from: t, to: t }; }
+        run.to = t + step;
+        if (!best || run.to - run.from > best.to - best.from) { best = run; }
       }
-      if (first !== null) {
-        if (cloudy && wet) { msg = 'Ciel trop nuageux ou risque de pluie ou de neige'; }
-        else if (wet) { msg = 'Précipitations prévues ou risque élevé de pluie ou de neige'; }
-        else if (minCloud === 100) { msg = 'Ciel entièrement couvert (100 % de nuages)'; }
-        else {
-          msg = 'Ciel trop nuageux (' + Math.round(minCloud) +
-            (minCloud === maxCloud ? '' : ' à ' + Math.round(maxCloud)) + ' % de nuages)';
+
+      /* Météo horaire sur la nuit évaluée, y compris après la première éclaircie. */
+      start = times[0];
+      end = times[times.length - 1] + step;
+      if (c.night.end.getTime() >= end && c.night.end.getTime() - end < step) {
+        end = c.night.end.getTime();
+      }
+      for (t = Math.floor(start / hour) * hour; t < end; t += hour) {
+        cc = at(WX.cc, index[t]);
+        pp = at(WX.pp, index[t + hour]);
+        pr = at(WX.pr, index[t + hour]);
+        if (cc > 60 || pp >= 50 || pr > 0) { level = 'hard'; }
+        else if (cc === null || pp === null || pr === null || cc < 0 || pp < 0 || pr < 0) { level = 'muted'; }
+        else { level = cc <= 30 && pp < 30 ? 'good' : 'warn'; }
+        if (!part || part.level !== level || part.rain !== (pr > 0 || pp >= 50) ||
+            part.overcast !== (cc > 60) || new Date(t).getHours() === 0) {
+          part = { from: Math.max(start, t), level: level, low: 101, high: -1, risk: -1,
+            rain: pr > 0 || pp >= 50, overcast: cc > 60 };
+          periods.push(part);
         }
-        msg += first === last ? ' à ' + time(first) + '.' :
-          ' aux heures évaluées entre ' + time(first) + ' et ' + time(last) + '.';
-        h += box('hard', usable === null ? 'Conditions défavorables' :
-          (new Date(first).getHours() < 12 ? 'Conditions défavorables en fin de nuit' : 'Début de soirée défavorable'), msg);
-      }
-      if (usable !== null && usable !== good) {
-        h += box('warn', 'Conditions incertaines dès ' + time(usable),
-          weather(meteo.slots[usable]) + (good === null ? ' Aucune période franchement favorable prévue.' : ''));
-      }
-      if (good !== null) {
-        msg = weather(meteo.slots[good]);
-        if (plan.length && plan[0].slot.time !== good) {
-          msg += ' Première cible du plan : ' + plan[0].item.name + ' à ' + time(plan[0].slot.time) + '.';
+        part.to = Math.min(end, t + hour);
+        if (cc !== null && cc >= 0) {
+          part.low = Math.min(part.low, Math.round(cc));
+          part.high = Math.max(part.high, Math.round(cc));
         }
-        h += box('good', 'Première période favorable à ' + time(good) + '.', msg);
+        if (pp !== null) { part.risk = Math.max(part.risk, Math.round(pp)); }
       }
+      if (best) {
+        from = best.from;
+        to = best.to;
+        mins = (to - from) / 60000;
+        span = mins < 60 ? mins + ' min' : Math.floor(mins / 60) + ' h' +
+          (mins % 60 ? ' ' + pad(mins % 60) : '');
+        msg = stamp(from) + ' → ' + stamp(to) + '. Durée calculée par blocs complets de 15 minutes avec au moins une cible visible.';
+        if (firstGood < from) { msg += ' Première possibilité favorable dès ' + stamp(firstGood) + '.'; }
+        h += box('good', 'Plus longue période favorable · ' + span, msg);
+        prep = from - 30 * 60000;
+        inside = false;
+        for (t = Math.floor(prep / hour) * hour; t < from; t += hour) {
+          pp = at(WX.pp, index[t + hour]);
+          pr = at(WX.pr, index[t + hour]);
+          if (pp === null || pr === null || pp < 0 || pr < 0 || pp >= 50 || pr > 0) { inside = true; }
+        }
+        msg = inside ? 'Prépare le matériel à l’intérieur. Précipitations possibles ou données incomplètes. Vérifie les conditions avant de sortir le télescope.' :
+          'Prévois 30 minutes avant cette période. Vérifie le ciel avant de sortir le télescope.';
+        h += box(inside ? 'warn' : 'muted', 'Préparation · ' + stamp(prep), msg);
+      } else if (plan.length) {
+        h += box('warn', 'Aucune période franchement favorable', 'Les observations proposées restent incertaines.');
+      }
+      h += '<h3>Évolution de la nuit</h3><p class="small">Prévisions horaires. Les heures proposées pour observer peuvent différer de quelques minutes.</p><div class="later" style="margin:8px 0 14px">';
+      for (i = 0; i < periods.length; i++) {
+        part = periods[i];
+        msg = part.high < 0 ? '' : 'Nuages ' + range(part.low, part.high);
+        if (part.rain) { msg += (msg ? ' · ' : '') + 'Pluie ou neige possible'; }
+        if (part.risk >= 0) { msg += (msg ? ' · ' : '') + 'Risque de précipitations jusqu’à ' + part.risk + ' %'; }
+        h += '<div style="border-left:5px solid var(--' + part.level + ');padding-left:12px;margin:12px 0">' +
+          '<strong>' + esc(stamp(part.from) + ' → ' + time(part.to)) + '</strong> · ' +
+          '<strong style="color:var(--' + part.level + ')">' + names[part.level] + '</strong>' +
+          '<div class="small">' + esc(msg) + '</div></div>';
+      }
+      h += '</div>';
+      if (plan.length) { h += '<h3>Observations proposées</h3>'; }
     } else if (plan.length) {
       h += box('muted', 'Conditions météo non confirmées', meteo.note +
         ' Heures astronomiques seulement. Vérifie le ciel avant de sortir.');
