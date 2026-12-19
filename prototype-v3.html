@@ -2,7 +2,7 @@
 <html lang="fr-CA">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Télescope">
@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="apple-touch-icon" sizes="152x152" href="icon-152.png">
 <link rel="icon" type="image/png" href="icon-180.png">
-<title>Compagnon de télescope — Prototype 3.0</title>
+<title>Compagnon de télescope — Prototype 3.0.1</title>
 <style>
 /* Disposition : en-tete, zone de contenu defilante, barre d'onglets en bas.
    Deux mondes visuels choisis par l'utilisateur : jour (clair) et nuit (rouge sombre). */
@@ -429,17 +429,93 @@ header.top{gap:8px} .brand{flex:1;min-width:0}.brand h1{font-size:21px}.brand p{
 .luna-grid{grid-template-columns:minmax(0,1.8fr) minmax(0,1fr)}
 body[data-mode="nuit"]{--ink:#e54b45;--muted:#c43a34;--accent-ink:#ff8c84}
 @media(max-width:720px){.proto-grid,.luna-grid{grid-template-columns:1fr}.tab{font-size:12px}header.top{flex-wrap:wrap}.brand h1{font-size:19px}}
+
+/* 3.0.1 : hiérarchie visuelle et lecture accessible, sans modifier les calculs. */
+body {--reading:1;--base-size:17px;--nav-size:15px;--tile-tone:#244da5;--tile-bg:#f0f5ff;font-size:calc(var(--base-size) * var(--reading));}
+body[data-reading="large"]{--reading:1.15;--nav-size:16px}
+body[data-reading="xlarge"]{--reading:1.30;--nav-size:17px}
+body[data-reading="loupe"]{--reading:1.50;--nav-size:18px}
+body[data-mode="jour"]{--bg:#edf2f8;--line:#c6d3e4;--muted:#465773;--accent:#2046ad}
+header.top{padding:12px 16px;border-top:4px solid var(--accent);padding-top:calc(12px + env(safe-area-inset-top));padding-left:calc(16px + env(safe-area-inset-left));padding-right:calc(16px + env(safe-area-inset-right))}
+header.top .btn{margin-left:6px!important;white-space:normal}
+.brand h1{font-size:calc(23px * var(--reading));font-weight:800;line-height:1.15}
+.brand p{font-size:calc(12px * var(--reading));font-style:italic;margin-top:4px}
+.main{padding:18px 20px 36px;padding-left:calc(20px + env(safe-area-inset-left));padding-right:calc(20px + env(safe-area-inset-right))}
+nav.tabs{padding:5px 6px 10px;padding-left:calc(6px + env(safe-area-inset-left));padding-right:calc(6px + env(safe-area-inset-right));padding-bottom:calc(10px + env(safe-area-inset-bottom));border-top:2px solid var(--line);box-shadow:0 -3px 12px rgba(20,40,80,.08)}
+.tab{min-height:64px;padding:6px 2px 8px;font-size:var(--nav-size);font-weight:700;line-height:1.15;border-radius:9px;margin:0 1px;overflow-wrap:normal}
+.tab-icon{display:block;font-size:23px;line-height:1.1;margin-bottom:5px;font-weight:700}
+.tab.on{background:var(--chip);border-top:4px solid var(--accent);color:var(--accent)}
+.tab:focus{outline-offset:-3px}
+.proto-reading-panel{flex:0 0 auto;padding:10px 16px;background:var(--surface);border-bottom:2px solid var(--accent);max-height:40vh;overflow:auto}
+.proto-reading-panel[hidden]{display:none}
+.proto-reading-panel strong{display:block;margin-bottom:6px}
+.proto-reading-panel .btn{margin:3px 5px 3px 0}
+body[data-sky="full"] .proto-reading-panel{display:none}
+h2{font-size:calc(24px * var(--reading));font-weight:800;line-height:1.2;margin:24px 0 13px}
+h3{font-size:calc(20px * var(--reading));font-weight:750;line-height:1.25}
+h4{font-size:calc(18px * var(--reading))}
+p,li,dd{overflow-wrap:break-word}
+.card,.timebar,.fact{border-radius:14px;box-shadow:0 2px 7px rgba(26,47,80,.055)}
+.card{padding:18px 20px 14px}
+.card h2:first-child{margin-top:0}
+.btn{font-size:calc(16px * var(--reading));font-weight:700;border-width:1.5px;min-height:48px;white-space:normal;max-width:100%}
+.btn.small{font-size:calc(15px * var(--reading));min-height:46px}
+.btn.primary,.btn.on{border-width:2px}
+a:not(.btn){color:var(--accent);text-decoration:underline;text-underline-position:under;font-weight:600}
+.small,.meta,.wx-num,.map-legend,.luna-caption,.luna-entry span,.foot{font-size:calc(14px * var(--reading))}
+.tb-label,.fact span,.chip,.how dt,.count{font-size:calc(13px * var(--reading))}
+.tb-when strong,.fact strong,.wx-best,.wx-sub{font-size:calc(18px * var(--reading))}
+.luna-big{font-size:calc(27px * var(--reading))}
+.trip,.step p{font-size:calc(18px * var(--reading))}
+.trip h2,.step-t{font-size:calc(25px * var(--reading))}
+.trip h3,.sky-head h3{font-size:calc(21px * var(--reading))}
+input,select,textarea,label,.tbl,#map-info.open{font-size:calc(16px * var(--reading))}
+.proto-grid{grid-gap:16px;margin:18px 0}
+.proto-tile{min-height:110px;padding:20px 36px 20px 76px;border:2px solid var(--line);border-left:5px solid var(--tile-tone);background:var(--surface);box-shadow:0 3px 10px rgba(26,47,80,.065)}
+.proto-tile[data-tone="moon"]{--tile-tone:#6550a2;--tile-bg:#f1edfc}
+.proto-tile[data-tone="weather"]{--tile-tone:#087b83;--tile-bg:#e5f5f5}
+.proto-tile[data-tone="apollo"]{--tile-tone:#a26213;--tile-bg:#fff3d9}
+.proto-tile[data-tone="carnet"]{--tile-tone:#296d65;--tile-bg:#e6f5f0}
+.proto-tile[data-tone="guide"]{--tile-tone:#935526;--tile-bg:#fff2e9}
+.proto-tile strong{font-size:calc(21px * var(--reading));font-weight:800;line-height:1.2}
+.proto-tile span.proto-desc:not(.proto-arrow){font-size:calc(15px * var(--reading));font-style:italic;line-height:1.35}
+.proto-tile span.proto-icon:not(.proto-arrow){position:absolute;left:15px;top:20px;width:44px;height:44px;border-radius:12px;background:var(--tile-bg);color:var(--tile-tone);text-align:center;line-height:44px;font-size:27px;font-weight:700}
+.proto-tile .proto-arrow{color:var(--tile-tone);font-weight:700}
+.proto-tile.proto-primary{border:2px solid var(--accent);border-left:5px solid var(--accent);background:var(--accent);color:var(--accent-ink)}
+.proto-tile.proto-primary span.proto-icon:not(.proto-arrow){background:rgba(255,255,255,.16);color:var(--accent-ink)}
+.proto-tile.proto-primary .proto-arrow{color:var(--accent-ink)}
+.map-tools,.luna-tools,.row-btn.spread{display:flex;flex-wrap:wrap;align-items:center}
+.map-tools .btn,.luna-tools .btn{margin:4px 8px 8px 0}
+.map-box{height:54vh;min-height:240px}
+.pt-box{height:54vh;min-height:240px}
+.luna-screen{padding:8px 10px 12px!important;padding-top:calc(8px + env(safe-area-inset-top))!important;padding-bottom:calc(12px + env(safe-area-inset-bottom))!important}
+.luna-screen .btn{min-height:44px;font-size:calc(13px * var(--reading));margin:3px 4px 4px 0}
+body[data-sky="full"] .map-tools{top:8px;left:8px;top:calc(8px + env(safe-area-inset-top));left:calc(8px + env(safe-area-inset-left));max-width:calc(100% - 16px)}
+body[data-sky="full"] #map-info.open{padding-bottom:calc(8px + env(safe-area-inset-bottom))}
+body[data-reading="xlarge"] .proto-grid,body[data-reading="loupe"] .proto-grid,body[data-reading="loupe"] .luna-grid,body[data-reading="loupe"] .grid{grid-template-columns:minmax(0,1fr)}
+body[data-reading="loupe"] .card-head,body[data-reading="loupe"] .trip-head{flex-wrap:wrap}
+body[data-mode="nuit"] .proto-tile{--tile-tone:#c43a34;--tile-bg:#240505;box-shadow:none}
+body[data-mode="nuit"] .proto-tile.proto-primary span.proto-icon:not(.proto-arrow){background:#350404;color:var(--accent-ink)}
+body[data-mode="nuit"] .card,body[data-mode="nuit"] .fact,body[data-mode="nuit"] nav.tabs{box-shadow:none}
+body[data-mode="nuit"] .tab.on{border-color:var(--ink);color:var(--accent-ink)}
+body[data-mode="nuit"] a:not(.btn){color:var(--accent-ink)}
+@media(max-width:720px){.main{padding:14px 12px 30px}.proto-grid{grid-template-columns:minmax(0,1fr)}.brand h1{font-size:calc(19px * var(--reading))}}
+@media(max-width:520px){body{--base-size:16px;--nav-size:12px}body[data-reading="large"]{--nav-size:13px}body[data-reading="xlarge"]{--nav-size:14px}body[data-reading="loupe"]{--nav-size:14px}header.top{padding:8px 10px;flex-wrap:wrap}.brand{flex:1 1 100%}header.top .btn{margin:0 4px 0 0!important;padding:5px 10px;min-height:44px}.tab-icon{font-size:20px}.tab{min-height:60px}.card{padding:14px 12px}.proto-tile{padding-left:69px}.proto-tile span.proto-icon:not(.proto-arrow){left:12px}.luna-screen .btn{font-size:13px}}
+@media(max-height:520px){nav.tabs{padding-top:2px;padding-bottom:7px;padding-bottom:calc(7px + env(safe-area-inset-bottom))}.tab{min-height:52px;padding:3px 2px}.tab-icon{font-size:18px;margin-bottom:2px}.map-box,.pt-box{height:48vh;min-height:165px}body[data-sky="full"] .map-tools{flex-direction:row;flex-wrap:wrap}}
+
 </style>
 </head>
 <body data-mode="jour">
 <header class="top">
   <div class="brand">
     <h1 id="proto-title">Compagnon de télescope</h1>
-    <p>Prototype 3.0 · NexStar 8SE et StarSense</p>
+    <p>Prototype 3.0.1 · NexStar 8SE et StarSense</p>
   </div>
   <button type="button" class="btn small" id="proto-back" data-act="proto-back" style="margin:0;display:none">← Retour</button>
   <button type="button" class="btn small" id="mode-btn" data-act="toggle-mode" style="margin:0">Mode nuit</button>
+  <button type="button" class="btn small" id="proto-reading" data-act="proto-reading" aria-expanded="false" aria-controls="proto-reading-panel" style="margin:0">Aa · Loupe</button>
 </header>
+<div id="proto-reading-panel" class="proto-reading-panel" hidden></div>
 <main class="main" id="main"><p class="empty">Chargement du ciel…</p></main>
 <nav class="tabs" id="tabs" aria-label="Sections"></nav>
 <noscript><p style="padding:20px">Cette page a besoin de JavaScript. Active-le dans les réglages de Safari.</p></noscript>
@@ -811,7 +887,7 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
 /* Compagnon de telescope - application. Syntaxe ES5 uniquement (Safari iOS 12). */
 (function () {
   'use strict';
-  var VERSION = '3.0.0-prototype';
+  var VERSION = '3.0.1-prototype';
   var FOCALE = 2032; /* NexStar 8SE, en mm */
   var CHAMP_APPARENT = 50; /* degres, valeur typique d'un oculaire Plossl */
 
@@ -847,6 +923,7 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
   };
   var VIEWS = [['soir', 'Ce soir'], ['carte', 'Carte'], ['lune', 'Lune'], ['pointer', 'Pointer'], ['guide', 'Guide'], ['memo', 'Aide-mémoire'], ['carnet', 'Carnet'], ['reglages', 'Réglages'], ['menu','Menu']];
   var protoSection='home', protoStack=[], protoTabScroll={};
+  var protoReading=sget('reading','normal'), protoReadingOpen=false;
   var valid = false;
   for (var vi = 0; vi < VIEWS.length; vi++) { if (VIEWS[vi][0] === S.view) { valid = true; } }
   if (!valid) { S.view = 'soir'; }
@@ -3771,14 +3848,48 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
   }
 
   /* ---------- Prototype ergonomique, indépendant ---------- */
+  function protoMark(view,section){
+    var marks={soir:'✦',carte:'✧',lune:'☾',pointer:'⊕',carnet:'✎',menu:'☰',guide:'?',memo:'▤',reglages:'⚙',weather:'☁',apollo:'★',progress:'✓',knowledge:'?',targets:'✧',backup:'▣'};
+    return marks[section]||marks[view]||'✦';
+  }
+  function protoTone(view,section){
+    if(section==='weather'){return 'weather';}
+    if(section==='apollo'){return 'apollo';}
+    if(view==='lune'){return 'moon';}
+    if(view==='carnet'){return 'carnet';}
+    if(view==='guide'||view==='memo'){return 'guide';}
+    return 'sky';
+  }
   function protoTile(view,section,title,desc,primary){
-    return '<button type="button" class="proto-tile'+(primary?' proto-primary':'')+'" data-act="proto-page" data-v="'+view+'" data-p="'+section+'"><strong>'+esc(title)+'</strong><span>'+esc(desc)+'</span><span class="proto-arrow" aria-hidden="true">›</span></button>';
+    return '<button type="button" class="proto-tile'+(primary?' proto-primary':'')+'" data-tone="'+protoTone(view,section)+'" data-act="proto-page" data-v="'+view+'" data-p="'+section+'"><span class="proto-icon" aria-hidden="true">'+protoMark(view,section)+'</span><strong>'+esc(title)+'</strong><span class="proto-desc">'+esc(desc)+'</span><span class="proto-arrow" aria-hidden="true">›</span></button>';
   }
   function protoAction(act,title,desc,primary){
-    return '<button type="button" class="proto-tile'+(primary?' proto-primary':'')+'" data-act="'+act+'"><strong>'+esc(title)+'</strong><span>'+esc(desc)+'</span><span class="proto-arrow" aria-hidden="true">›</span></button>';
+    var view=act.indexOf('luna')===0?'lune':'soir';
+    return '<button type="button" class="proto-tile'+(primary?' proto-primary':'')+'" data-tone="'+protoTone(view,'')+'" data-act="'+act+'"><span class="proto-icon" aria-hidden="true">'+protoMark(view,'')+'</span><strong>'+esc(title)+'</strong><span class="proto-desc">'+esc(desc)+'</span><span class="proto-arrow" aria-hidden="true">›</span></button>';
+  }
+  function protoResize(){
+    if(document.body.style&&window.innerHeight>0){document.body.style.height=window.innerHeight+'px';}
+    if(S.view==='carte'&&cv){sizeCanvas();drawMap();}
+    if(S.view==='pointer'&&ptCv&&ptCv._size){ptCv._size();}
+    if(S.view==='lune'){lunarSize();drawLuna();}
+  }
+  function protoReadingRender(){
+    var sizes=['normal','large','xlarge','loupe'], labels=['Normal · 100 %','Grand · 115 %','Très grand · 130 %','Loupe · 150 %'];
+    if(sizes.indexOf(protoReading)<0){protoReading='normal';}
+    document.body.setAttribute('data-reading',protoReading);
+    var button=$('proto-reading'),panel=$('proto-reading-panel');
+    if(button){button.setAttribute('aria-expanded',protoReadingOpen?'true':'false');button.textContent=protoReading==='normal'?'Aa · Loupe':'Aa · '+labels[sizes.indexOf(protoReading)].split(' · ')[1];}
+    if(!panel){return;}
+    panel.hidden=!protoReadingOpen;
+    if(!protoReadingOpen){return;}
+    var h='<strong>Agrandir le texte et les commandes</strong>';
+    for(var i=0;i<sizes.length;i++){
+      h+='<button type="button" class="btn small'+(protoReading===sizes[i]?' on':'')+'" aria-pressed="'+(protoReading===sizes[i]?'true':'false')+'" data-act="proto-size" data-size="'+sizes[i]+'">'+labels[i]+'</button>';
+    }
+    panel.innerHTML=h+'<button type="button" class="btn small" data-act="proto-reading">Fermer</button>';
   }
   function protoMenu(){
-    return '<div class="card"><h2>Version d’essai 3.0</h2><p>Ton application officielle et ton vrai carnet ne sont pas modifiés. Les observations et réglages de cette maquette sont séparés.</p><p><a class="btn" href="./">Ouvrir la version officielle</a></p></div><div class="proto-grid">'+
+    return '<div class="card"><h2>Version d’essai 3.0.1</h2><p>Ton application officielle et ton vrai carnet ne sont pas modifiés. Les observations et réglages de cette maquette sont séparés.</p><p><a class="btn" href="./">Ouvrir la version officielle</a></p></div><div class="proto-grid">'+
     protoTile('guide','home','Guide du télescope','Installation et StarSense')+
     protoTile('memo','home','Aide-mémoire','Procédures et astuces')+
     protoTile('reglages','home','Réglages','Affichage, oculaires, lieu et diagnostic')+'</div>';
@@ -3832,11 +3943,12 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
     if (S.view !== 'lune') { luna.screen=false; }
     document.body.setAttribute('data-sky',mapFull ? 'full' : 'normal');
     document.body.setAttribute('data-mode', S.mode);
+    protoReadingRender();
     var tabs = '';
     var nav=[['soir','Ce soir'],['carte','Carte'],['lune','Lune'],['pointer','Pointer'],['carnet','Carnet'],['menu','Menu']];
     for (var i=0;i<nav.length;i++){
       var active=S.view===nav[i][0]||(nav[i][0]==='menu'&&['guide','memo','reglages'].indexOf(S.view)>=0);
-      tabs+='<button type="button" class="tab'+(active?' on':'')+'" '+(active?'aria-current="page" ':'')+'data-act="proto-nav" data-v="'+nav[i][0]+'">'+nav[i][1]+'</button>';
+      tabs+='<button type="button" class="tab'+(active?' on':'')+'" '+(active?'aria-current="page" ':'')+'data-act="proto-nav" data-v="'+nav[i][0]+'">'+'<span class="tab-icon" aria-hidden="true">'+protoMark(nav[i][0],'')+'</span>'+nav[i][1]+'</button>';
     }
     var back=$('proto-back');if(back){back.style.display=protoStack.length?'':'none';}
     var brand=$('proto-title');if(brand){brand.textContent=protoTitle();}
@@ -3880,6 +3992,8 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
 
   /* ---------- Actions ---------- */
   function act(a, el) {
+    if(a==='proto-reading'){protoReadingOpen=!protoReadingOpen;protoReadingRender();protoResize();return;}
+    if(a==='proto-size'){var size=el.getAttribute('data-size');if(['normal','large','xlarge','loupe'].indexOf(size)>=0){protoReading=size;sset('reading',size);protoReadingOpen=false;protoReadingRender();protoResize();}return;}
     if(a==='proto-nav'){protoRoot(el.getAttribute('data-v'));return;}
     if(a==='proto-page'){protoOpen(el.getAttribute('data-v'),el.getAttribute('data-p'));return;}
     if(a==='proto-back'||a==='plan-back'||a==='luna-visit-back'){protoBack();return;}
@@ -4070,6 +4184,7 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
   }
 
   function start() {
+    protoResize();
     document.addEventListener('keydown',function (e) {
       if (mapFull && e.keyCode === 27) { act('sky-full',null); }
       if (S.view==='lune' && luna.screen && e.keyCode===27) { lunarAction('luna-screen'); }
@@ -4087,11 +4202,11 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
         el = el.parentNode;
       }
     }, false);
-    window.addEventListener('resize', function () { if (S.view === 'carte' && cv) { sizeCanvas(); drawMap(); } if (S.view === 'pointer' && ptCv && ptCv._size) { ptCv._size(); } if(S.view==='lune'){lunarSize();drawLuna();} }, false);
+    window.addEventListener('resize', protoResize, false);
     window.addEventListener('deviceorientation', function (e) { onOrient(e, false); }, false);
     window.addEventListener('deviceorientationabsolute', function (e) { onOrient(e, true); }, false);
     window.addEventListener('orientationchange', function () {
-      window.setTimeout(function () { if (S.view === 'carte' && cv) { sizeCanvas(); drawMap(); } if (S.view === 'pointer' && ptCv && ptCv._size) { ptCv._size(); } if(S.view==='lune'){lunarSize();drawLuna();} }, 300);
+      window.setTimeout(protoResize, 300);
     }, false);
     /* heure actuelle : rafraichir chaque minute, sans deranger une saisie */
     window.setInterval(function () {
