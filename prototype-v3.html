@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="apple-touch-icon" sizes="152x152" href="icon-152.png">
 <link rel="icon" type="image/png" href="icon-180.png">
-<title>Compagnon de télescope — Prototype 3.0.2</title>
+<title>Compagnon de télescope — Prototype 3.0.3</title>
 <style>
 /* Disposition : en-tete, zone de contenu defilante, barre d'onglets en bas.
    Deux mondes visuels choisis par l'utilisateur : jour (clair) et nuit (rouge sombre). */
@@ -531,7 +531,7 @@ body[data-sky="full"] #map-info.open:focus{outline:none}
 <header class="top">
   <div class="brand">
     <h1 id="proto-title">Compagnon de télescope</h1>
-    <p>Prototype 3.0.2 · NexStar 8SE et StarSense</p>
+    <p>Prototype 3.0.3 · NexStar 8SE et StarSense</p>
   </div>
   <button type="button" class="btn small" id="proto-back" data-act="proto-back" style="margin:0;display:none">← Retour</button>
   <button type="button" class="btn small" id="mode-btn" data-act="toggle-mode" style="margin:0">Mode nuit</button>
@@ -909,7 +909,7 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
 /* Compagnon de telescope - application. Syntaxe ES5 uniquement (Safari iOS 12). */
 (function () {
   'use strict';
-  var VERSION = '3.0.2-prototype';
+  var VERSION = '3.0.3-prototype';
   var FOCALE = 2032; /* NexStar 8SE, en mm */
   var CHAMP_APPARENT = 50; /* degres, valeur typique d'un oculaire Plossl */
 
@@ -1366,7 +1366,7 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
   }
   function timeBar() {
     var d = now();
-    var h = '<div class="timebar"><div class="tb-when"><span class="tb-label">' + (S.time ? 'Ciel prévu' : 'Ciel actuel') + '</span><strong>' + esc(fDateHeure(d)) + '</strong></div><div class="tb-btn">';
+    var h = '<div class="timebar"><div class="tb-when"><span class="tb-label">' + (S.time ? 'Ciel simulé · heure choisie' : 'Ciel actuel') + '</span><strong>' + esc(fDateHeure(d)) + '</strong></div><div class="tb-btn">';
     h += '<button type="button" class="btn small" data-act="t-1">− 1 h</button>';
     h += '<button type="button" class="btn small" data-act="t+1">+ 1 h</button>';
     h += '<button type="button" class="btn small' + (S.time ? '' : ' on') + '" data-act="tnow">Maintenant</button>';
@@ -2192,6 +2192,16 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
     if (status) { status.verdict=sortieVerdict(plan,meteo,best,inside,periods); }
     return h;
   }
+  function nightFacts(c) {
+    var n=c.night,mo=c.moon,h='';
+    h += '<div class="facts">';
+    h += '<div class="fact"><span>Coucher du Soleil</span><strong>' + esc(n.sunset ? fHeure(n.sunset) : 'déjà couché') + '</strong></div>';
+    h += '<div class="fact"><span>Nuit noire</span><strong>' + esc(n.astroDusk ? 'à ' + fHeure(n.astroDusk) : 'en cours') + '</strong></div>';
+    h += '<div class="fact"><span>Lune</span><strong>' + esc(mo.name) + ', ' + Math.round(mo.frac * 100) + ' %</strong></div>';
+    h += '<div class="fact"><span>Lune dans le ciel</span><strong>' + esc(mo.alt > 0 ? 'levée, ' + CielAstro.direction(mo.az) : (mo.rise ? 'se lève à ' + fHeure(mo.rise) : 'couchée')) + '</strong></div>';
+    h += '</div>';
+    return h;
+  }
   function renderSoir() {
     if (protoSection==='tour' && tourOpen && tour) { wxAuto(); return renderTour(); }
     var c = compute(now());
@@ -2200,7 +2210,7 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
     if(protoSection==='weather'){wxAuto();return renderMeteo();}
     if(protoSection==='plan'){wxAuto();return timeBar()+planHtml;}
     if(protoSection!=='targets'){
-      wxAuto();return timeBar()+status.verdict+
+      wxAuto();return timeBar()+status.verdict+nightFacts(c)+
       '<div class="proto-grid">'+
       (tour&&tour.stage!==4?protoAction('trip-resume','Reprendre ma séance','Retour à la progression en cours',true):
       status.available?protoAction('trip-begin','Commencer ma séance','Préparation et observation guidée',true):
@@ -2215,12 +2225,7 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
     } else if (c.night.sunAlt > -6) {
       h += '<p class="banner">À cette heure, le ciel est encore clair : seules la Lune et les planètes brillantes sont observables.</p>';
     }
-    h += '<div class="facts">';
-    h += '<div class="fact"><span>Coucher du Soleil</span><strong>' + esc(n.sunset ? fHeure(n.sunset) : 'déjà couché') + '</strong></div>';
-    h += '<div class="fact"><span>Nuit noire</span><strong>' + esc(n.astroDusk ? 'à ' + fHeure(n.astroDusk) : 'en cours') + '</strong></div>';
-    h += '<div class="fact"><span>Lune</span><strong>' + esc(mo.name) + ', ' + Math.round(mo.frac * 100) + ' %</strong></div>';
-    h += '<div class="fact"><span>Lune dans le ciel</span><strong>' + esc(mo.alt > 0 ? 'levée, ' + CielAstro.direction(mo.az) : (mo.rise ? 'se lève à ' + fHeure(mo.rise) : 'couchée')) + '</strong></div>';
-    h += '</div>';
+    h += nightFacts(c);
     h += '<h2>Cibles disponibles</h2>';
     var groups = [['sol', 'Lune et planètes'], [1, 'Cibles faciles'], [2, 'Cibles moyennes'], [3, 'Cibles difficiles']];
     var total = 0;
@@ -2548,12 +2553,14 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
       h = '<div class="sky-head"><h3>' + esc(it.name) + '</h3>';
       if (recent) {
         h += '<strong role="status">Au carnet à ' + esc(fHeure(new Date(recent.t))) + '</strong>';
+      } else if(S.time) {
+        h += '<span class="luna-warn">Simulation : reviens à Maintenant pour noter.</span>';
       } else {
         h += '<button type="button" class="btn primary" data-act="sky-save">Ajouter au carnet maintenant</button>';
       }
       h += '<button type="button" class="btn ghost" data-act="unsel">Fermer</button></div><div class="sky-body">';
       if (skyError) { h += '<p role="alert">' + esc(skyError) + '</p>'; }
-      h += '<p><strong>' + (S.time ? 'Ciel prévu' : 'Ciel actuel') + ' · ' + esc(fDateHeure(c.date)) +
+      h += '<p><strong>' + (S.time ? 'Ciel simulé' : 'Ciel actuel') + ' · ' + esc(fDateHeure(c.date)) +
         '</strong> · ' + esc(posText(it)) + ' · ' + esc(it.type) + (it.con ? ' · ' + esc(it.con) : '') +
         (it.id === 'autre' ? ' · magnitude ' + num(S.map.star.mag,1) : '') +
         (it.id === 'Moon' && isNum(it.frac) ? ' · Éclairée à ' + Math.round(it.frac*100) + ' %' : '') +
@@ -3178,11 +3185,12 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
     if (!storageOk) { h += '<p class="banner">L\'enregistrement n\'est pas disponible dans ce navigateur : le carnet sera perdu à la fermeture de la page.</p>'; }
     return h;
   }
+  function carnetWarning(){return storageOk?'':'<p class="banner" role="alert">Le stockage de cet appareil a échoué. Ne ferme pas la page avant de copier ton carnet.</p>';}
   function renderCarnet(){
     var h=renderCarnetLegacy(), records=h.indexOf('<h2>Mes observations'), backup=h.indexOf('<h2>Copie de sécurité');
-    if(protoSection==='new'){return h.slice(0,records);}
+    if(protoSection==='new'){return carnetWarning()+h.slice(0,records);}
     if(protoSection==='backup'){return h.slice(backup);}
-    return '<div class="proto-grid">'+protoTile('carnet','new','Nouvelle observation','Inscrire une cible réellement observée',true)+
+    return carnetWarning()+'<div class="proto-grid">'+protoTile('carnet','new','Nouvelle observation','Inscrire une cible réellement observée',true)+
     protoTile('carnet','backup','Copie de sécurité et restauration','Carnet d’essai seulement')+'</div>'+h.slice(records,backup);
   }
   function readDraft() {
@@ -3767,10 +3775,20 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
     cv.addEventListener('mouseup',function(e){if(Date.now()>=suppress){finish(point(e),true);}},false);
     cv.addEventListener('mouseleave',function(){if(gesture){gesture=null;luna.drag=false;}},false);
   }
+  function lunarVisibility(m,date){
+    var sun=CielAstro.sunAlt(date),code=m.alt<=0?'bad':m.alt<20||sun>-6?'warn':'good';
+    var msg=m.alt<=0?'Lune sous l’horizon : non observable à cette heure.':sun>-6?'Ciel encore clair : observation nocturne à préparer.':m.alt<20?'Lune basse : les détails peuvent être moins nets.':'Lune au-dessus de l’horizon : vérifie aussi la météo.';
+    return '<p class="luna-'+code+'"><strong>'+esc(msg)+'</strong></p>';
+  }
+  function lunarQuickStatus(m,g,date){
+    return '<div class="card proto-luna-status"><h2>'+esc(m.name)+'</h2><strong class="luna-big">'+Math.round(g.phase*100)+' % éclairée</strong>'+
+      lunarVisibility(m,date)+(m.alt>0?'<p>Hauteur : '+Math.round(m.alt)+'° · '+esc(CielAstro.direction(m.az))+'</p>':'')+
+      '<p class="muted">Prochain lever : '+(m.rise?esc(fDateHeure(m.rise)):'—')+'<br>Prochain coucher : '+(m.set?esc(fDateHeure(m.set)):'—')+'</p></div>';
+  }
   function renderLunaAtlas() {
     var date=now(); CielAstro.setObserver(S.site.lat,S.site.lon,70);
     var m=CielAstro.moon(date), g=lunarGeometry(date);
-    var h=timeBar()+
+    var h=timeBar()+(luna.screen?'':'<div class="card">'+lunarVisibility(m,date)+'<p class="muted">'+Math.round(g.phase*100)+' % éclairée · Les couleurs des repères indiquent leur éclairage, pas leur visibilité depuis ici.</p></div>')+
       '<div class="luna-grid"><div class="card luna-map'+(luna.screen?' luna-screen':'')+'">'+
       '<div class="luna-tools luna-primary"><button class="btn small" data-act="luna-screen">'+(luna.screen?'Quitter le plein écran':'Plein écran')+'</button>'+
       '<button class="btn small" data-act="luna-minus" aria-label="Réduire le zoom">−</button><strong id="luna-zoom-value">'+num(luna.zoom,1)+'×</strong><button class="btn small" data-act="luna-plus" aria-label="Agrandir le zoom">+</button>'+
@@ -3805,14 +3823,14 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
     var m=CielAstro.moon(now()),g=lunarGeometry(now());
     if(protoSection==='atlas'||protoSection==='apollo'){return renderLunaAtlas();}
     if(protoSection==='detail'){return '<div class="card proto-detail" id="luna-detail">'+lunarDetail()+'</div>';}
-    if(protoSection==='plan'){luna.planOpen=true;return lunarPlanHtml(now());}
+    if(protoSection==='plan'){luna.planOpen=true;wxAuto();return lunarPlanHtml(now());}
     if(protoSection==='tour'){return lunarTourHtml()||'<p>Pas de séance en cours.</p>';}
     if(protoSection==='progress'){return lunarProgress()+protoTile('carnet','home','Ouvrir le carnet','Les observations de cet appareil');}
     if(protoSection==='knowledge'){
       return '<div class="card"><h3>Comprendre la Lune</h3><p>Les couleurs des repères indiquent l’éclairage du relief, pas la visibilité depuis ton lieu d’observation.</p><p>Pour les cratères, les ombres proches de la limite jour-nuit révèlent le relief. À la pleine Lune, les rayons clairs sont mieux visibles.</p><p>Les missions Apollo sont des régions à repérer, les vestiges sont trop petits pour le NexStar.</p><p>Les références et les photographies sont accessibles dans les fiches.</p><p>Ne pointe jamais le télescope vers le Soleil.</p></div>'+
       protoTile('lune','atlas','Ouvrir l’atlas','30 formations et leurs fiches')+protoTile('lune','apollo','Missions Apollo','Six régions historiques');
     }
-    return '<div class="card proto-luna-status"><h2>'+esc(m.name)+'</h2><strong class="luna-big">'+Math.round(g.phase*100)+' % éclairée</strong><p>'+(m.alt>0?'Lune au-dessus de l’horizon · '+Math.round(m.alt)+'°':'Lune sous l’horizon')+'</p><p class="muted">Prochain lever : '+(m.rise?esc(fDateHeure(m.rise)):'—')+'</p></div><div class="proto-grid">'+
+    return timeBar()+lunarQuickStatus(m,g,now())+'<div class="proto-grid">'+
       (lunarTour&&lunarTour.stage!==2?protoAction('luna-tour-resume','Reprendre ma séance lunaire','Continuer la progression',true):protoTile('lune','plan','Préparer une observation','Météo, éclairage et séance guidée',true))+
       protoTile('lune','atlas','Atlas lunaire','Carte interactive et 30 formations')+
       protoTile('lune','apollo','Missions Apollo','Six sites et photographies scientifiques')+
@@ -3925,7 +3943,7 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
     panel.innerHTML=h+'<button type="button" class="btn small" data-act="proto-reading">Fermer</button>';
   }
   function protoMenu(){
-    return '<div class="card"><h2>Version d’essai 3.0.2</h2><p>Ton application officielle et ton vrai carnet ne sont pas modifiés. Les observations et réglages de cette maquette sont séparés.</p><p><a class="btn" href="./">Ouvrir la version officielle</a></p></div><div class="proto-grid">'+
+    return '<div class="card"><h2>Version d’essai 3.0.3</h2><p>Ton application officielle et ton vrai carnet ne sont pas modifiés. Les observations et réglages de cette maquette sont séparés.</p><p><a class="btn" href="./">Ouvrir la version officielle</a></p></div><div class="proto-grid">'+
     protoTile('guide','home','Guide du télescope','Installation et StarSense')+
     protoTile('memo','home','Aide-mémoire','Procédures et astuces')+
     protoTile('reglages','home','Réglages','Affichage, oculaires, lieu et diagnostic')+'</div>';
@@ -4162,7 +4180,7 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
       }
       S.log.sort(function (x, y) { return y.t - x.t; });
       sset('log', S.log);
-      S.importMsg = added ? ('Restauré : ' + added + ' observation(s) ajoutée(s), aucun doublon.') : 'Rien à ajouter : tout était déjà dans ton carnet.';
+      S.importMsg = !storageOk ? 'Copie chargée en mémoire, mais sauvegarde non confirmée. Garde la page ouverte et copie le carnet.' : added ? ('Restauré : ' + added + ' observation(s) ajoutée(s), aucun doublon.') : 'Rien à ajouter : tout était déjà dans ton carnet.';
       cache.key = null; render(); return;
     }
     if (a === 'logdel') {
