@@ -329,6 +329,15 @@ body[data-mode="nuit"] .trip, body[data-mode="nuit"] .trip summary { color:var(-
 .trip-choices .btn { flex:1 1 190px; min-height:58px; }
 body[data-mode="nuit"] .trip .btn { background:var(--surface); color:var(--accent-ink); border:1px solid var(--accent); }
 body[data-mode="nuit"] .trip-head { color:var(--accent-ink); }
+.soir-actions { display:flex; flex-wrap:wrap; margin:0 -5px 4px; }
+.soir-actions .btn { margin:0 5px 10px; min-height:50px; padding:10px 12px; flex:1 1 140px; }
+.soir-actions .btn:first-child { flex:1.4 1 210px; }
+body[data-mode="jour"] .soir-actions .primary { background:var(--good); border-color:var(--good); }
+.soir-actions .btn[disabled] { color:var(--muted); opacity:1; background:var(--chip); cursor:default; }
+@media(max-width:560px) {
+  .soir-actions .btn:first-child { flex-basis:100%; }
+  .soir-actions .btn { flex-basis:115px; padding:8px 5px; }
+}
 </style>
 </head>
 <body data-mode="jour">
@@ -710,7 +719,7 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
 /* Compagnon de telescope - application. Syntaxe ES5 uniquement (Safari iOS 12). */
 (function () {
   'use strict';
-  var VERSION = '2.0.1';
+  var VERSION = '2.0.2';
   var FOCALE = 2032; /* NexStar 8SE, en mm */
   var CHAMP_APPARENT = 50; /* degres, valeur typique d'un oculaire Plossl */
 
@@ -1075,7 +1084,7 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
   }
   function pct(v) { return v === null ? '—' : String(Math.round(v)); }
   function renderMeteo() {
-    var h = '<h2>Météo pour observer</h2>';
+    var h = '<h2 id="soir-weather" tabindex="-1">Météo pour observer</h2>';
     var nights = [];
     try { nights = wxNights(); } catch (e) { nights = []; }
     if (!nights.length) {
@@ -1669,9 +1678,23 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
     if (action==='leave' && $('trip-plan') && $('trip-plan').scrollIntoView) { $('trip-plan').scrollIntoView(); }
   }
 
-  function renderPlanSoiree(c) {
+  function eveningActions(available) {
+    var h = '<div class="soir-actions" role="group" aria-label="Accès rapide">';
+    if (tour && tour.stage !== 4) {
+      h += tourButton('resume','Reprendre ma séance',true);
+    } else if (available) {
+      h += tourButton('begin','Commencer ma séance',true);
+    } else {
+      h += '<button type="button" class="btn" disabled>Pas de séance proposée</button>';
+    }
+    h += '<button type="button" class="btn" data-act="jump-plan" aria-controls="trip-plan">Plan de soirée</button>';
+    h += '<button type="button" class="btn" data-act="jump-weather" aria-controls="soir-weather">Météo</button>';
+    return h + '</div>';
+  }
+  function renderPlanSoiree(c, status) {
     var rows = planPositions(c), meteo = planPrevisions(rows), plan = planChoix(c, meteo, tourRevision());
-    var h = '<h2 id="trip-plan">Plan de soirée</h2>', hour = 3600000, times = [], index = {};
+    if (status) { status.available = plan.length > 0 && plan[plan.length-1].slot.time+900000 > Date.now(); }
+    var h = '<h2 id="trip-plan" tabindex="-1">Plan de soirée</h2>', hour = 3600000, times = [], index = {};
     var step = 900000, best = null, run = null, periods = [], part, start, end, level;
     var i, k, t, w, cc, pp, pr, msg, p, tone, label, details, bright = c.moonBother;
     var from, to, prep, mins, span, inside, firstGood = null;
@@ -1872,7 +1895,8 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
     if (tourOpen && tour) { wxAuto(); return renderTour(); }
     var c = compute(now());
     var n = c.night, mo = c.moon;
-    var h = timeBar();
+    var status = {}, planHtml = renderPlanSoiree(c,status);
+    var h = timeBar() + eveningActions(status.available);
     if (S.autoNight && S.time) {
       h += '<p class="banner">Il fait encore jour. Voici le ciel au début de la nuit, à ' + esc(fHeure(S.time)) + '.</p>';
     } else if (c.night.sunAlt > -6) {
@@ -1884,10 +1908,9 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
     h += '<div class="fact"><span>Lune</span><strong>' + esc(mo.name) + ', ' + Math.round(mo.frac * 100) + ' %</strong></div>';
     h += '<div class="fact"><span>Lune dans le ciel</span><strong>' + esc(mo.alt > 0 ? 'levée, ' + CielAstro.direction(mo.az) : (mo.rise ? 'se lève à ' + fHeure(mo.rise) : 'couchée')) + '</strong></div>';
     h += '</div>';
-    if (tour && tour.stage!==4) { h+='<div class="trip-launch">'+tourButton('resume','Reprendre la séance en pause',true)+'</div>'; }
     h += renderMeteo();
     wxAuto();
-    h += renderPlanSoiree(c);
+    h += planHtml;
     var groups = [['sol', 'Lune et planètes'], [1, 'Cibles faciles'], [2, 'Cibles moyennes'], [3, 'Cibles difficiles']];
     var total = 0;
     for (var g = 0; g < groups.length; g++) {
@@ -2942,6 +2965,11 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
 
   /* ---------- Actions ---------- */
   function act(a, el) {
+    if (a === 'jump-plan' || a === 'jump-weather') {
+      var section = $(a === 'jump-plan' ? 'trip-plan' : 'soir-weather');
+      if (section) { section.focus(); section.scrollIntoView(true); }
+      return;
+    }
     if (a.indexOf('trip-')===0) { tourAct(a.slice(5),el); return; }
     var d;
     if (a === 'view' || a === 'plan-back') {
