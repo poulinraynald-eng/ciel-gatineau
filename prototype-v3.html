@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="apple-touch-icon" sizes="152x152" href="icon-152.png">
 <link rel="icon" type="image/png" href="icon-180.png">
-<title>Compagnon de télescope — Prototype 3.0.1</title>
+<title>Compagnon de télescope — Prototype 3.0.2</title>
 <style>
 /* Disposition : en-tete, zone de contenu defilante, barre d'onglets en bas.
    Deux mondes visuels choisis par l'utilisateur : jour (clair) et nuit (rouge sombre). */
@@ -503,13 +503,35 @@ body[data-mode="nuit"] a:not(.btn){color:var(--accent-ink)}
 @media(max-width:520px){body{--base-size:16px;--nav-size:12px}body[data-reading="large"]{--nav-size:13px}body[data-reading="xlarge"]{--nav-size:14px}body[data-reading="loupe"]{--nav-size:14px}header.top{padding:8px 10px;flex-wrap:wrap}.brand{flex:1 1 100%}header.top .btn{margin:0 4px 0 0!important;padding:5px 10px;min-height:44px}.tab-icon{font-size:20px}.tab{min-height:60px}.card{padding:14px 12px}.proto-tile{padding-left:69px}.proto-tile span.proto-icon:not(.proto-arrow){left:12px}.luna-screen .btn{font-size:13px}}
 @media(max-height:520px){nav.tabs{padding-top:2px;padding-bottom:7px;padding-bottom:calc(7px + env(safe-area-inset-bottom))}.tab{min-height:52px;padding:3px 2px}.tab-icon{font-size:18px;margin-bottom:2px}.map-box,.pt-box{height:48vh;min-height:165px}body[data-sky="full"] .map-tools{flex-direction:row;flex-wrap:wrap}}
 
+
+/* 3.0.2 : contrôles avant la carte; pleine page sans chevauchement. */
+.map-wrap{display:flex;flex-direction:column;min-width:0}
+.map-wrap>.map-tools{order:-1;margin:0 0 8px;align-items:center}
+.map-wrap>.map-legend{margin:4px 0 10px}
+.map-tools .zoom-label,#luna-zoom-value{font-size:calc(16px * var(--reading));font-weight:800;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);margin:0 8px 4px 0;white-space:nowrap}
+.map-tools [hidden]{display:none}
+#proto-back{background:var(--chip);border:2px solid var(--accent);color:var(--accent);font-weight:800}
+body[data-mode="nuit"] #proto-back{color:var(--accent-ink)}
+body[data-sky="full"] .v-carte{position:relative;flex:1 1 auto;width:100%;height:auto}
+body[data-sky="full"] .map-wrap{height:100%;padding:8px 10px 8px;padding-top:calc(8px + env(safe-area-inset-top));padding-bottom:calc(8px + env(safe-area-inset-bottom));}
+body[data-sky="full"] .map-tools{position:static;flex-direction:row;flex-wrap:wrap;align-items:center;max-width:none;flex:0 0 auto;margin:0 0 6px}
+body[data-sky="full"] .map-tools .btn{margin:2px 6px 4px 0}
+body[data-sky="full"] #map-box{height:auto;flex:1 1 0;min-height:0;position:relative}
+body[data-sky="full"] #map-info.open{position:static;flex:0 0 auto;max-height:30%;overflow-y:auto;margin-top:6px}
+body[data-sky="full"] #map-info.open:focus{outline:none}
+.luna-screen #luna-stage{min-height:0;overflow:hidden}
+.luna-screen .luna-tools{margin-bottom:0}
+.luna-screen .luna-filter-row{display:none}
+.luna-primary .btn[data-act="luna-screen"],.map-tools .btn[data-act="sky-full"]{border:2px solid var(--accent);font-weight:800}
+#proto-update .note{padding:10px;background:var(--chip);border-left:4px solid var(--accent);border-radius:6px;font-weight:700}
+@media(max-height:520px){body[data-sky="full"] #map-info.open{max-height:25%}.luna-screen .luna-caption{font-size:11px}.luna-screen .btn{min-height:40px;padding:4px 8px}}
 </style>
 </head>
 <body data-mode="jour">
 <header class="top">
   <div class="brand">
     <h1 id="proto-title">Compagnon de télescope</h1>
-    <p>Prototype 3.0.1 · NexStar 8SE et StarSense</p>
+    <p>Prototype 3.0.2 · NexStar 8SE et StarSense</p>
   </div>
   <button type="button" class="btn small" id="proto-back" data-act="proto-back" style="margin:0;display:none">← Retour</button>
   <button type="button" class="btn small" id="mode-btn" data-act="toggle-mode" style="margin:0">Mode nuit</button>
@@ -887,7 +909,7 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
 /* Compagnon de telescope - application. Syntaxe ES5 uniquement (Safari iOS 12). */
 (function () {
   'use strict';
-  var VERSION = '3.0.1-prototype';
+  var VERSION = '3.0.2-prototype';
   var FOCALE = 2032; /* NexStar 8SE, en mm */
   var CHAMP_APPARENT = 50; /* degres, valeur typique d'un oculaire Plossl */
 
@@ -2255,6 +2277,7 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
     cv.style.width = cw + 'px'; cv.style.height = chh + 'px';
   }
   function drawMap() {
+    var zoomLabel=$('sky-zoom-value');if(zoomLabel){zoomLabel.textContent=num(S.map.zoom,1)+'×';}
     if (!cv || !ctx || !cw) { return; }
     var P = PAL[S.mode], night = S.mode === 'nuit';
     var ink = night ? '#dc3830' : '#e0eaff', gold = night ? '#ff5145' : '#ffdb75';
@@ -2550,15 +2573,22 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
     el.innerHTML = h;
     el.className = h ? 'map-info open' : 'map-info';
     el.scrollTop = top;
+    var reveal=$('sky-details-button'),center=$('sky-center-button');
+    if(reveal){reveal.hidden=!it||mapFull;}
+    if(center){center.hidden=!it;}
+    if(mapFull&&cv){sizeCanvas();drawMap();}
   }
   function renderCarte() {
     var h = mapFull ? '' : planReturnButton() + timeBar();
     h += '<div class="map-wrap"><div class="map-box" id="map-box"><canvas id="sky"></canvas></div>';
     h += '<div class="map-tools">';
-    h += '<button type="button" class="btn small" data-act="sky-full">' + (mapFull ? 'Quitter' : 'Plein écran') + '</button>';
+    h += '<button type="button" class="btn small" data-act="sky-full">' + (mapFull ? 'Quitter le plein écran' : 'Plein écran') + '</button>';
     h += '<button type="button" class="btn small" data-act="zin" aria-label="Agrandir">+</button>';
     h += '<button type="button" class="btn small" data-act="zout" aria-label="Réduire">−</button>';
+    h += '<strong class="zoom-label" id="sky-zoom-value">'+num(S.map.zoom,1)+'×</strong>';
     h += '<button type="button" class="btn small" data-act="zreset">Ciel entier</button>';
+    h += '<button type="button" class="btn small" id="sky-center-button" data-act="sky-center" hidden>Centrer l’astre</button>';
+    h += '<button type="button" class="btn small" id="sky-details-button" data-act="sky-details" hidden>Voir la fiche ↓</button>';
     if (mapFull) {
       if(protoStack.length){h+='<button class="btn small" data-act="proto-back">← Retour</button>';}
       h += '<button type="button" class="btn small" data-act="toggle-mode">' + (S.mode === 'jour' ? 'Mode nuit' : 'Mode jour') + '</button>';
@@ -2567,11 +2597,11 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
     h += '<button type="button" class="btn small' + (S.map.names ? ' on' : '') + '" data-act="names">Noms</button>';
     }
     h += '</div>';
-    h += '<p class="map-legend"><span class="lg lg-o"></span>amas, nébuleuse ou galaxie <span class="lg lg-d"></span>étoile double <span class="lg lg-p"></span>planète. Touche un objet pour le centrer et voir sa fiche. Touche deux fois pour agrandir. En vue « Ciel entier », le centre est le point au-dessus de ta tête, le bord est l\'horizon.</p>';
+    h += '<p class="map-legend"><span class="lg lg-o"></span>amas, nébuleuse ou galaxie <span class="lg lg-d"></span>étoile double <span class="lg lg-p"></span>planète. Sélectionne un astre pour afficher sa fiche sans déplacer la carte. Utilise +, −, deux doigts ou la molette de la souris pour agrandir. En vue « Ciel entier », le centre est le point au-dessus de ta tête, le bord est l\'horizon.</p>';
     h += '<div class="map-info" id="map-info"></div></div>';
     return h;
   }
-  var mapFull = false, pendingTap = null;
+  var mapFull = false, mapScreenTop=0, pendingTap = null;
   function stopTap() {
     if (pendingTap) { window.clearTimeout(pendingTap.timer); pendingTap = null; }
   }
@@ -2603,7 +2633,6 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
     if (!cv) { return; }
     ctx = cv.getContext('2d');
     sizeCanvas();
-    if (mapFull) { centerSky(); }
     drawMap();
     mapInfo();
     function pt(e) {
@@ -2616,8 +2645,7 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
       S.map.sel = null; S.map.star = null;
       if (hit && hit.kind === 'item') { S.map.sel = hit.id; }
       else if (hit) { S.map.star = hit; }
-      centerSky(); drawMap(); mapInfo();
-      if (hit && !mapFull) { var mn = $('main'); mn.scrollTop = Math.min(mn.scrollHeight, Math.max(0, $('map-box').offsetTop + chh/2 - 80)); }
+      drawMap(); mapInfo();
     }
     function release(d) {
       if (!d || d.moved || d.pinch) { return; }
@@ -2633,6 +2661,12 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
     function mid(t) {
       return pt({clientX:(t[0].clientX+t[1].clientX)/2,clientY:(t[0].clientY+t[1].clientY)/2});
     }
+    cv.addEventListener('wheel',function(e){
+      if(e.ctrlKey||e.metaKey){return;}
+      if(!e.deltaY){return;}
+      e.preventDefault();stopTap();var p=pt(e);
+      skyZoom(S.map.zoom*(e.deltaY<0?1.12:1/1.12),p,p,S.map);
+    },{passive:false});
     cv.addEventListener('touchstart', function (e) {
       e.preventDefault();
       var t = e.touches;
@@ -3179,7 +3213,7 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
       h += '</tbody></table>';
     }
     h += '</div>';
-    h += '<div class="card form"><h3>Mise à jour</h3><p class="txt">Tu utilises la version ' + VERSION + '. Cette maquette est séparée de la version officielle. Une connexion est nécessaire pour la rouvrir. Son carnet et ses réglages sont isolés.</p><div class="row-btn"><button type="button" class="btn" data-act="maj">Chercher une mise à jour</button></div>' + (S.majMsg ? '<p class="note">' + esc(S.majMsg) + '</p>' : '') + '</div>';
+    h += '<div class="card form" id="proto-update"><h3>Mise à jour</h3><p class="txt">Tu utilises la version ' + VERSION + '. Cette maquette est séparée de la version officielle. Une connexion est nécessaire pour la rouvrir. Son carnet et ses réglages sont isolés.</p><div class="row-btn"><button type="button" class="btn" data-act="maj">Chercher une mise à jour</button></div>' + (S.majMsg ? '<p class="note" role="status">' + esc(S.majMsg) + '</p>' : '') + '</div>';
     h += '<div class="card form"><h3>À propos</h3><p class="txt">Compagnon de télescope, version ' + VERSION + '. Conçu pour un Celestron NexStar 8SE avec StarSense AutoAlign, sur un iPad Air sous iOS 12.</p>';
     h += '<p class="small">Positions calculées avec Astronomy Engine (Don Cross, licence MIT). Étoiles, constellations et objets Messier tirés de d3-celestial (Olaf Frohn, licence BSD). Prévisions météo d\'Open-Meteo.com (licence CC BY 4.0). Procédures de la manette d\'après le manuel Celestron StarSense AutoAlign. Les séparations des étoiles doubles sont approximatives.</p></div>';
     h += '</div>';
@@ -3717,6 +3751,7 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
       if(Math.abs(p.x-gesture.p.x)+Math.abs(p.y-gesture.p.y)>5){gesture.moved=true;}
       if(gesture.moved){luna.dx+=dx;luna.dy+=dy;lunarClamp();update();}gesture.last=p;}
     function finish(p,allow){var tap=gesture&&!gesture.moved&&!gesture.pinch;gesture=null;luna.drag=false;if(tap&&allow){lunarHit(p);}}
+    cv.addEventListener('wheel',function(e){if(e.ctrlKey||e.metaKey||!e.deltaY){return;}e.preventDefault();var p=point(e);lunarZoom(luna.zoom*(e.deltaY<0?1.12:1/1.12),p.x,p.y);update();},{passive:false});
     cv.addEventListener('touchstart',function(e){suppress=Date.now()+700;e.preventDefault();
       if(e.touches.length===2){var p=pair(e.touches);gesture={pinch:true,last:p,moved:true};luna.drag=true;}
       else if(e.touches.length===1){begin(point(e.touches[0]));}}, {passive:false});
@@ -3739,7 +3774,7 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
       '<div class="luna-grid"><div class="card luna-map'+(luna.screen?' luna-screen':'')+'">'+
       '<div class="luna-tools luna-primary"><button class="btn small" data-act="luna-screen">'+(luna.screen?'Quitter le plein écran':'Plein écran')+'</button>'+
       '<button class="btn small" data-act="luna-minus" aria-label="Réduire le zoom">−</button><strong id="luna-zoom-value">'+num(luna.zoom,1)+'×</strong><button class="btn small" data-act="luna-plus" aria-label="Agrandir le zoom">+</button>'+
-      '<button class="btn small" data-act="luna-fit">Centrer</button>'+lunarReturnButton()+(luna.filter==='apollo'?'<button class="btn small" data-act="luna-apollo">Retour aux formations</button>':'')+(luna.screen?'<button class="btn small" data-act="toggle-mode">'+(S.mode==='jour'?'Mode nuit':'Mode jour')+'</button>':'')+'</div><div class="luna-tools luna-filter-row">'+lunarFilter()+'</div>'+
+      '<button class="btn small" data-act="luna-fit">Disque entier</button>'+lunarReturnButton()+(luna.filter==='apollo'?'<button class="btn small" data-act="luna-apollo">Retour aux formations</button>':'')+(luna.screen?'<button class="btn small" data-act="toggle-mode">'+(S.mode==='jour'?'Mode nuit':'Mode jour')+'</button>':'')+'</div><div class="luna-tools luna-filter-row">'+lunarFilter()+'</div>'+
       '<div id="luna-stage"><canvas id="luna-canvas" width="560" height="560" role="img" aria-label="Disque lunaire interactif et éclairage prévu"></canvas></div>'+
       '<p class="muted" id="luna-status" aria-live="polite"></p><div class="luna-tools">'+
       '<button class="btn small" data-act="luna-prev">− 1 jour</button><button class="btn small" data-act="luna-next">+ 1 jour</button>'+
@@ -3837,14 +3872,15 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
       else{luna.screen=false;render();if($('main')){$('main').scrollTop=luna.screenTop;}}
       return;
     }
-    else if(a==='luna-prev'||a==='luna-next'){
+    var keepTop=$('main')?$('main').scrollTop:0;
+    if(a==='luna-prev'||a==='luna-next'){
       var d=new Date(now().getTime());d.setDate(d.getDate()+(a==='luna-next'?1:-1));S.time=d;S.autoNight=false;
     }else if(a==='luna-turn'){luna.turn=(luna.turn+90)%360;}
     else if(a==='luna-mirror'){luna.mirror=!luna.mirror;}
     else if(a==='luna-full'){luna.full=!luna.full;}
     else if(a==='luna-names'){luna.names=!luna.names;}
     else if(a==='luna-reset'){luna.turn=0;luna.mirror=false;}
-    render();
+    render();if($('main')){$('main').scrollTop=keepTop;}
   }
 
   /* ---------- Prototype ergonomique, indépendant ---------- */
@@ -3889,7 +3925,7 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
     panel.innerHTML=h+'<button type="button" class="btn small" data-act="proto-reading">Fermer</button>';
   }
   function protoMenu(){
-    return '<div class="card"><h2>Version d’essai 3.0.1</h2><p>Ton application officielle et ton vrai carnet ne sont pas modifiés. Les observations et réglages de cette maquette sont séparés.</p><p><a class="btn" href="./">Ouvrir la version officielle</a></p></div><div class="proto-grid">'+
+    return '<div class="card"><h2>Version d’essai 3.0.2</h2><p>Ton application officielle et ton vrai carnet ne sont pas modifiés. Les observations et réglages de cette maquette sont séparés.</p><p><a class="btn" href="./">Ouvrir la version officielle</a></p></div><div class="proto-grid">'+
     protoTile('guide','home','Guide du télescope','Installation et StarSense')+
     protoTile('memo','home','Aide-mémoire','Procédures et astuces')+
     protoTile('reglages','home','Réglages','Affichage, oculaires, lieu et diagnostic')+'</div>';
@@ -3950,7 +3986,7 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
       var active=S.view===nav[i][0]||(nav[i][0]==='menu'&&['guide','memo','reglages'].indexOf(S.view)>=0);
       tabs+='<button type="button" class="tab'+(active?' on':'')+'" '+(active?'aria-current="page" ':'')+'data-act="proto-nav" data-v="'+nav[i][0]+'">'+'<span class="tab-icon" aria-hidden="true">'+protoMark(nav[i][0],'')+'</span>'+nav[i][1]+'</button>';
     }
-    var back=$('proto-back');if(back){back.style.display=protoStack.length?'':'none';}
+    var back=$('proto-back');if(back){back.style.display=(protoStack.length||S.view!=='soir')?'':'none';back.textContent=protoStack.length?'← Retour':'← Accueil';}
     var brand=$('proto-title');if(brand){brand.textContent=protoTitle();}
     $('tabs').innerHTML = tabs;
     $('mode-btn').textContent = S.mode === 'jour' ? 'Mode nuit' : 'Mode jour';
@@ -4072,14 +4108,20 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
     if (a === 'note') { openObservation(el.getAttribute('data-id')); return; }
     if (a === 'sky-save') { skySave(); return; }
     if (a === 'unsel') { S.map.sel = null; S.map.star = null; drawMap(); mapInfo(); return; }
-    if (a === 'sky-full') { mapFull = !mapFull; render(); $('main').scrollTop = 0; return; }
+    if (a === 'sky-full') {
+      if(!mapFull){mapScreenTop=$('main').scrollTop;mapFull=true;render();$('main').scrollTop=0;}
+      else{mapFull=false;render();$('main').scrollTop=mapScreenTop;}
+      return;
+    }
+    if(a==='sky-center'){stopTap();centerSky();drawMap();return;}
+    if(a==='sky-details'){var info=$('map-info');if(info&&info.scrollIntoView){info.scrollIntoView(true);}return;}
     if (a === 'zin' || a === 'zout') {
       stopTap();
       var middle = [cw/2,chh/2];
       skyZoom(S.map.zoom*(a === 'zin' ? 1.5 : 1/1.5),middle,middle,S.map);
       return;
     }
-    if (a === 'zreset') { stopTap(); S.map.zoom = 1; S.map.px = 0; S.map.py = 0; drawMap(); return; }
+    if (a === 'zreset') { stopTap(); skyPosition(1,0,0); S.map.sel=null;S.map.star=null;drawMap();mapInfo();return; }
     if (a === 'lines' || a === 'names') { S.map[a] = !S.map[a]; render(); return; }
     if (a === 'gpart') { S.guide.part = parseInt(el.getAttribute('data-i'), 10); sset('guide', S.guide); render(); $('main').scrollTop = 0; return; }
     if (a === 'gprev' || a === 'gnext' || a === 'gstep') {
@@ -4180,9 +4222,18 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
     }
     S.majMsg = 'Recherche en cours…';
     render();
-    window.location.replace(window.location.pathname + '?maj=' + Date.now());
+    window.location.replace(window.location.pathname + '?maj=' + Date.now()+'&ret=reglages&avant='+encodeURIComponent(VERSION));
   }
 
+  function protoUpdateReturn(){
+    var q=window.location.search||'';
+    if(!/(?:[?&])ret=reglages(?:&|$)/.test(q)){return false;}
+    var match=q.match(/[?&]avant=([0-9.]+-prototype)(?:&|$)/);
+    S.view='menu';protoSection='home';protoStack=[];protoPush();
+    S.view='reglages';protoSection='home';
+    S.majMsg=match&&match[1]===VERSION?'Application rechargée. Version affichée : '+VERSION+'. Aucune version différente reçue.':'Application rechargée. Version affichée : '+VERSION+'.';
+    return true;
+  }
   function start() {
     protoResize();
     document.addEventListener('keydown',function (e) {
@@ -4190,7 +4241,8 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
       if (S.view==='lune' && luna.screen && e.keyCode===27) { lunarAction('luna-screen'); }
     },false);
     try { initTime(); } catch (e) { S.time = null; }
-    if (window.location.hash === '#pointer') { S.view = 'pointer'; }
+    var returned=protoUpdateReturn();
+    if (!returned&&window.location.hash === '#pointer') { S.view = 'pointer'; }
     document.addEventListener('click', function (e) {
       var el = e.target;
       while (el && el !== document.body) {
@@ -4221,6 +4273,7 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
       if (S.view === 'soir' || (S.view==='lune' && (!S.time||lunarTourOpen) && !luna.drag)) { var st = $('main').scrollTop; render(); $('main').scrollTop = st; }
     }, 60000);
     render();
+    if(returned&&$('proto-update')&&$('proto-update').scrollIntoView){$('proto-update').scrollIntoView(true);}
     if (false && 'serviceWorker' in navigator && window.location.protocol === 'https:' && navigator.onLine !== false) {
       try { navigator.serviceWorker.register('sw.js').then(function () {}, function () {}); } catch (e2) { /* sans objet */ }
     }
