@@ -357,6 +357,10 @@ body[data-mode="nuit"] .sortie-data dd { color:var(--accent-ink); }
 body[data-mode="nuit"] .sortie-data dt, body[data-mode="nuit"] .sortie-data small { color:var(--ink); }
 @media(max-width:1050px) { .sortie-summary { grid-template-columns:1fr; grid-gap:10px; } }
 @media(max-width:720px) { .sortie-data { grid-template-columns:1fr 1fr; } .sortie-data dd { font-size:18px; } }
+.sortie-data .session-ring { border-radius:22px; box-shadow:inset 0 0 0 3px var(--muted); }
+.sortie-data .session-ring.good { box-shadow:inset 0 0 0 3px var(--good); }
+.sortie-data .session-ring.warn { box-shadow:inset 0 0 0 3px var(--warn); }
+body[data-mode="nuit"] .sortie-data .session-ring { box-shadow:inset 0 0 0 3px var(--accent-ink); }
 </style>
 </head>
 <body data-mode="jour">
@@ -738,7 +742,7 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
 /* Compagnon de telescope - application. Syntaxe ES5 uniquement (Safari iOS 12). */
 (function () {
   'use strict';
-  var VERSION = '2.1.1';
+  var VERSION = '2.1.2';
   var FOCALE = 2032; /* NexStar 8SE, en mm */
   var CHAMP_APPARENT = 50; /* degres, valeur typique d'un oculaire Plossl */
 
@@ -1717,8 +1721,8 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
     var t,i,p,w,prep,lo=101,hi=-1,risk=0,clear=true,flags={},targets=[],why=[];
     function stamp(ms) { return fDateHeure(new Date(ms)); }
     var indicators='', names='';
-    function metric(label,value,note) {
-      return '<div><dt>'+esc(label)+'</dt><dd>'+esc(value)+
+    function metric(label,value,note,ring) {
+      return '<div'+(ring?' class="session-ring '+ring+'"':'')+'><dt>'+esc(label)+'</dt><dd>'+esc(value)+
         (note?'<small>'+esc(note)+'</small>':'')+'</dd></div>';
     }
     function html() {
@@ -1800,7 +1804,7 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
     var label=meteo.session?'Séance proposée':best?'Observation conseillée':'Première cible';
     indicators=metric('Préparation',!meteo.active?'À confirmer':prep>nowMs?fHeure(ready):'Maintenant',
       meteo.active?(prep>nowMs?fDate(ready):''):'Météo indisponible')+
-      metric(label,fHeure(begin)+' à '+fHeure(finish),dates)+
+      metric(label,fHeure(begin)+' à '+fHeure(finish),dates,!meteo.active?'muted':clear?'good':'warn')+
       metric('Nuages',hi<0?'Inconnus':(lo===hi?lo:lo+' à '+hi)+' %',
         hi<0?'':'Risque de pluie ou neige '+(risk?'jusqu’à '+risk+' %':'0 %'))+
       metric('Cibles',String(targets.length),'Dans cette période');
@@ -1853,14 +1857,14 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
         'Séance proposée · ' + (session.n * 15) + ' min',
         stamp(session.from) + ' → ' + stamp(session.to) + '.' +
         (session.n * 15 < sessionMinutes ? ' La période disponible est plus courte que ta demande.' : '') +
-        (meteo.active && session.clear < session.n ? ' Certaines conditions sont incertaines.' : ''));
+        (meteo.active && session.clear < session.n ? ' Certaines conditions sont incertaines.' : ''),true);
     } else if (!sessionMinutes) {
       h += '<p class="small">Libre · Jusqu’à cinq cibles réparties sur la nuit.</p>';
     }
 
-    function box(color, title, text) {
+    function box(color, title, text, sessionBox) {
       var style = 'var(--' + color + ')';
-      return '<div class="card" style="border-left:6px solid ' + style + ';margin-bottom:12px">' +
+      return '<div class="card" style="' + (sessionBox?'border-radius:20px;border:3px solid ':'border-left:6px solid ') + style + ';margin-bottom:12px">' +
         '<strong style="font-size:19px;color:' + style + '">' + esc(title) + '</strong>' +
         '<p style="margin:6px 0">' + esc(text) + '</p></div>';
     }
