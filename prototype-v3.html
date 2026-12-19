@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="apple-touch-icon" sizes="152x152" href="icon-152.png">
 <link rel="icon" type="image/png" href="icon-180.png">
-<title>Compagnon de télescope — Prototype 3.0.7</title>
+<title>Compagnon de télescope — Prototype 3.0.8</title>
 <style>
 /* Disposition : en-tete, zone de contenu defilante, barre d'onglets en bas.
    Deux mondes visuels choisis par l'utilisateur : jour (clair) et nuit (rouge sombre). */
@@ -649,7 +649,7 @@ body[data-mode="jour"] .fact-moon{background:#f4effc;border-left:4px solid #6550
 body[data-reading="xlarge"] .wx-overview-grid,body[data-reading="loupe"] .wx-overview-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 @media(max-width:950px){.wx-overview-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:520px){.wx-overview-grid,body[data-reading="xlarge"] .wx-overview-grid,body[data-reading="loupe"] .wx-overview-grid{grid-template-columns:minmax(0,1fr)}}
-/* 3.0.7 : identité visuelle et confort de lecture, sans changer les parcours. */
+/* 3.0.8 : identité visuelle et confort de lecture, sans changer les parcours. */
 body[data-mode="jour"] .proto-tile.proto-primary strong{color:var(--accent-ink)}
 
 .brand-project{font-weight:700;font-style:normal}
@@ -685,59 +685,63 @@ body[data-reading="xlarge"] .proto-preview,body[data-reading="loupe"] .proto-pre
 @media(max-width:1050px){.proto-tile.has-preview{padding-right:36px}.proto-tile .proto-preview{display:none}}
 @media(max-width:465px){.no-session{padding:14px 12px 14px 52px}.session-status-icon{left:8px;width:34px;height:34px;line-height:34px}.proto-tile.has-preview{padding-right:23px}}
 
-/* 3.0.7 · tableau de bord d'observation */
-.home-summary{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);grid-gap:12px;margin-bottom:12px}
-.home-summary .wx-overview,.home-summary .home-moon{margin:0}
-.home-summary .wx-overview-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
-.home-moon{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px;border-left:5px solid var(--line);min-width:0}
-body[data-mode="jour"] .home-moon{background:linear-gradient(115deg,#e9e5f8,#fff);border-left-color:#6550a2}
-.home-moon-text{min-width:0;flex:1}
-.home-moon h2,.home-forecast h2,.home-targets h2{font-size:calc(21px * var(--reading));margin:0 0 8px}
-.home-moon-phase,.home-moon-pct{display:block;line-height:1.3;overflow-wrap:break-word}
-.home-moon-phase{font-size:calc(19px * var(--reading))}
-.home-moon-pct{font-size:calc(27px * var(--reading));margin-top:7px}
-.home-moon p{font-size:calc(15px * var(--reading));margin:6px 0 12px}
-.home-moon-link{min-height:44px;white-space:normal;text-align:left}
-.home-moon-image{flex:0 0 128px;max-width:35%;margin:0 0 0 10px;text-align:center}
-.home-moon-image canvas{display:block;width:100%;height:auto;border-radius:50%;background:#000}
-.home-moon-image figcaption{font-size:11px;color:var(--muted);margin-top:5px}
-.home-actions{grid-template-columns:repeat(4,minmax(0,1fr));margin:12px 0}
-.home-actions .proto-tile,.home-actions .no-session{padding:15px 25px 15px 52px;min-height:98px}
-.home-actions .proto-icon,.home-actions .session-status-icon{left:9px!important;width:33px!important;height:33px!important;line-height:33px!important;font-size:22px!important}
-.home-actions .proto-tile strong,.home-actions .no-session strong{font-size:calc(17px * var(--reading))}
-.home-actions .proto-desc{font-size:calc(14px * var(--reading))!important}
-.home-forecast,.home-targets{margin-top:12px;padding:15px}
-.home-forecast-grid,.home-target-grid{display:grid;grid-gap:10px;grid-template-columns:repeat(3,minmax(0,1fr))}
-.home-night{padding:12px;border:1px solid var(--line);border-left:5px solid var(--line);border-radius:10px;background:var(--bg);min-width:0}
-.home-night.good{border-left-color:var(--good)}
-.home-night.warn{border-left-color:var(--warn)}
-.home-night.hard{border-left-color:var(--hard)}
-body[data-mode="jour"] .home-night.good{background:#edf8ef}
-body[data-mode="jour"] .home-night.warn{background:#fff6e3}
-body[data-mode="jour"] .home-night.hard{background:#fff1f1}
-.home-night-date{color:var(--muted);font-size:calc(13px * var(--reading));font-weight:700;margin-bottom:5px}
-.home-night>strong{display:block;font-size:calc(18px * var(--reading))}
-.home-night>span{display:block;font-size:calc(14px * var(--reading));margin:4px 0}
-.home-night .wx-best{font-size:calc(14px * var(--reading));margin-top:8px;padding:6px 8px}
-.home-wx-note{margin:8px 0 0}
+/* 3.0.8 : accueil commun et deux parcours. */
+.common-wx{margin:12px 0;padding:14px;border-left-color:var(--line)}
+.common-wx-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:8px}
+.common-wx-head h2{margin:0 0 4px}
+.common-wx-status{display:inline-block;font-size:calc(17px * var(--reading));padding:5px 10px;border-radius:7px;border:1px solid var(--line);background:var(--bg)}
+.common-wx-status.good{color:var(--good);background:var(--period);border-color:var(--good)}
+.common-wx-status.warn{color:var(--warn);background:var(--caution-bg);border-color:var(--warn)}
+.common-wx-status.hard{color:var(--hard);border-color:var(--hard)}
+body[data-mode="jour"] .common-wx-status.hard{background:#fff0f0}
+.common-wx-link{margin:4px 0;white-space:normal;text-align:left}
+body[data-mode="jour"] .common-wx-link{background:#e1f4ee;color:#075960;border-color:#82bcb5}
+.common-wx .wx-overview-grid{grid-template-columns:minmax(0,1.55fr) repeat(3,minmax(0,1fr))}
+.common-wx .wx-overview-cell{padding:8px 10px}
+.common-wx .wx-overview-cell strong{margin:3px 0}
+.common-wx .wx-overview-foot{margin:7px 0 0}
+.choice-heading{margin:15px 0 9px;font-size:calc(23px * var(--reading))}
+.choice-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-gap:12px}
+.choice-card{min-width:0;position:relative;display:flex;align-items:center;justify-content:space-between;text-align:left;border:1px solid var(--line);border-left:6px solid var(--line);border-radius:13px;background:var(--surface);color:var(--ink);padding:18px 35px 18px 18px;min-height:156px;cursor:pointer;font:inherit;white-space:normal}
+body[data-mode="jour"] .choice-sky{background:linear-gradient(120deg,#e4edfc,#fff);border-left-color:#2456a4}
+body[data-mode="jour"] .choice-moon{background:linear-gradient(120deg,#eee9fa,#fff);border-left-color:#6550a2}
+body[data-mode="jour"] .choice-sky .choice-body>strong{color:#12396a}
+body[data-mode="jour"] .choice-moon .choice-body>strong{color:#513a89}
+.choice-card:focus{outline:3px solid var(--focus);outline-offset:2px}
+.choice-card:hover{border-color:var(--accent)}
+.choice-body{flex:1;min-width:0;overflow-wrap:break-word}
+.choice-body>strong{font-size:calc(25px * var(--reading));line-height:1.23;display:block;margin-bottom:9px}
+.choice-body>span{font-size:calc(16px * var(--reading));display:block;line-height:1.4}
+.choice-body .choice-detail{margin-top:10px;font-size:calc(14px * var(--reading));font-weight:700;color:var(--muted)}
+.choice-card>canvas,.choice-figure{width:112px;max-width:30%;margin-left:12px;flex-shrink:0}
+.choice-figure canvas{width:100%;height:auto;border-radius:50%;background:#000;display:block}
+.choice-figure small{display:block;font-size:10px;text-align:center;color:var(--muted);margin-top:3px}
+.choice-arrow{position:absolute;right:12px;top:50%;transform:translateY(-50%);font-weight:bold;font-size:28px}
+.common-facts{display:flex;flex-wrap:wrap;margin:12px 0;color:var(--muted);font-size:calc(14px * var(--reading))}
+.common-facts span{margin-right:24px;margin-bottom:4px}
+.common-facts strong{color:var(--ink);margin-left:5px}
+.sky-actions{grid-template-columns:repeat(2,minmax(0,1fr));margin:12px 0}
+.home-targets{margin-top:12px;padding:15px}
+.home-targets h2{font-size:calc(21px * var(--reading));margin:0 0 8px}
+.home-target-grid{display:grid;grid-gap:10px;grid-template-columns:repeat(3,minmax(0,1fr))}
 .home-target{display:flex;align-items:center;gap:10px;border:1px solid var(--line);padding:12px;border-radius:10px;min-width:0}
 body[data-mode="jour"] .home-target{background:#f0f4fb}
 .home-target-icon{width:36px;height:36px;margin-right:8px;border:1px solid var(--line);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:24px;flex-shrink:0;color:var(--accent)}
 .home-target strong,.home-target div span{display:block;overflow-wrap:break-word}
 .home-target div span{font-size:calc(14px * var(--reading));color:var(--muted)}
 body[data-mode="nuit"] .home-target-icon{color:var(--ink)}
-body[data-reading="xlarge"] .home-summary,body[data-reading="loupe"] .home-summary{grid-template-columns:minmax(0,1fr)}
-body[data-reading="xlarge"] .home-actions,body[data-reading="loupe"] .home-actions,body[data-reading="loupe"] .home-forecast-grid,body[data-reading="loupe"] .home-target-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
-@media(max-width:1100px){.home-summary{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr)}.home-actions{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:820px){.home-summary{grid-template-columns:minmax(0,1fr)}.home-forecast-grid,.home-target-grid{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:520px){.home-actions,body[data-reading] .home-actions,body[data-reading] .home-forecast-grid,body[data-reading] .home-target-grid,.home-summary .wx-overview-grid{grid-template-columns:minmax(0,1fr)}.home-moon{flex-wrap:wrap}.home-moon-image{max-width:100px}.home-moon-text{flex-basis:60%}}
+body[data-reading="xlarge"] .choice-grid,body[data-reading="loupe"] .choice-grid{grid-template-columns:minmax(0,1fr)}
+body[data-reading="xlarge"] .common-wx .wx-overview-grid,body[data-reading="loupe"] .common-wx .wx-overview-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:950px){.common-wx .wx-overview-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){.choice-grid,.sky-actions,.home-target-grid{grid-template-columns:minmax(0,1fr)}.choice-card{min-height:132px;padding:15px 30px 15px 14px}.choice-card>canvas,.choice-figure{width:95px}}
+@media(max-width:480px){.common-wx .wx-overview-grid,body[data-reading] .common-wx .wx-overview-grid{grid-template-columns:minmax(0,1fr)}.choice-card>canvas,.choice-figure{width:75px;max-width:26%;margin-left:8px}.choice-figure small{font-size:9px}}
 </style>
 </head>
 <body data-mode="jour">
 <header class="top">
   <div class="brand">
     <h1 id="proto-title">Compagnon de télescope</h1>
-    <p><span class="brand-project">Compagnon de télescope</span> · Prototype 3.0.7 · NexStar 8SE et StarSense</p>
+    <p><span class="brand-project">Compagnon de télescope</span> · Prototype 3.0.8 · NexStar 8SE et StarSense</p>
   </div>
   <button type="button" class="btn small" id="proto-back" data-act="proto-back" style="margin:0;display:none">← Retour</button>
   <button type="button" class="btn small" id="mode-btn" data-act="toggle-mode" style="margin:0">Mode nuit</button>
@@ -1116,7 +1120,7 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
 /* Compagnon de telescope - application. Syntaxe ES5 uniquement (Safari iOS 12). */
 (function () {
   'use strict';
-  var VERSION = '3.0.7-prototype';
+  var VERSION = '3.0.8-prototype';
   var FOCALE = 2032; /* NexStar 8SE, en mm */
   var CHAMP_APPARENT = 50; /* degres, valeur typique d'un oculaire Plossl */
 
@@ -1501,10 +1505,11 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
     }
     return out;
   }
-  function wxOverview(status){
-    var h='<section class="wx-overview card" aria-label="Aperçu météo"><h2>En un coup d’œil</h2>';
+  function wxOverview(status,common){
+    var h='<section class="wx-overview card'+(common?' common-wx':'')+'" aria-label="Aperçu météo">';
+    if(!common){h+='<h2>En un coup d’œil</h2>';}
     var age=WX?Date.now()-WX.t:NaN,valid=WX&&WX.time&&isNum(WX.t)&&WX.lat===S.site.lat&&WX.lon===S.site.lon&&age>=0&&age<21600000;
-    var nights=[],next=null,span=null,which='',stats={},i,j,w,tone='neutral';
+    var nights=[],next=null,span=null,which='',stats={},i,j,w,today=null,tone='neutral',label='Prévision à confirmer';
     function range(v,unit){return v?(Math.round(v.min)===Math.round(v.max)?Math.round(v.max):Math.round(v.min)+' à '+Math.round(v.max))+' '+unit:'—';}
     function peak(v,unit){return v?Math.round(v.max)+' '+unit:'—';}
     function cell(title,value,note,cls){
@@ -1514,26 +1519,31 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
       try{nights=wxNights(true);}catch(e){nights=[];}
       for(i=0;i<nights.length;i++){
         w=nights[i];
+        if(w.k===0){today=w;}
         for(j=0;j<w.runs.length;j++){
           if(!next||w.runs[j].from<next.from){next=w.runs[j];}
         }
       }
-      if(status&&status.span){span=status.span;which='Pendant la période du plan';}
+      if(common&&today){span={from:+today.start,to:today.until};which='Début de soirée';}
+      else if(status&&status.span){span=status.span;which='Pendant la période du plan';}
       else if(next){span=next;which='Pendant la prochaine plage météo favorable';}
       else if(nights.length&&nights[0].k===0){span={from:+nights[0].start,to:nights[0].until};which='Début de soirée (prévision)';}
       if(span){stats=wxSummaryStats(+span.from,+span.to);}
+      if(common&&today&&stats.cc&&today.pp>=0){tone=['neutral','good','warn','hard'][today.verdict[0]]||'neutral';label=today.verdict[1];}
+      if(common){h+=commonWeatherHeading(tone,label);}
       h+='<p class="wx-overview-sub">'+esc(span?which+' · '+fDate(new Date(span.from))+' · '+wxSpanText(span.from,span.to,new Date(span.from)):'Aucune donnée horaire disponible pour ce soir.')+'</p>';
     }else{
-      h+='<p class="wx-overview-sub">'+(WX?'Prévision à actualiser dans Météo détaillée.':'Prévision indisponible. Consulte Météo détaillée.')+'</p>';
+      if(common){h+=commonWeatherHeading('neutral',WX?'Prévision à actualiser':'Prévision indisponible');}
+      else{h+='<p class="wx-overview-sub">'+(WX?'Prévision à actualiser dans Météo détaillée.':'Prévision indisponible. Consulte Météo détaillée.')+'</p>';}
     }
     h+='<div class="wx-overview-grid">';
     h+=cell('Prochaine plage météo favorable',next?fHeure(new Date(next.from))+' à '+fHeure(new Date(next.to)):(valid?'Aucune repérée':'À confirmer'),
       next?fDate(new Date(next.from))+(fDate(new Date(next.from))!==fDate(new Date(next.to))?' → '+fDate(new Date(next.to)):''):'Au moins 2 h, sur trois soirées',next?'good':'');
-    h+=cell('Nuages',range(stats.cc,'%'),'Sur la période',stats.cc&&stats.cc.min>60?'warn':'');
-    h+=cell('Température',range(stats.te,'°C'),'Prévue sur la période');
+    h+=cell('Nuages',range(stats.cc,'%'),common?'':'Sur la période',stats.cc&&stats.cc.min>60?'warn':'');
+    h+=cell('Température',range(stats.te,'°C'),common?'':'Prévue sur la période');
     var shake=(stats.wi&&stats.wi.max>=25)||(stats.gu&&stats.gu.max>=35);
     h+=cell('Vent maximal',peak(stats.wi,'km/h'),(stats.gu?'Rafales : '+peak(stats.gu,'km/h'):'Rafales : —')+(shake?' · Image instable possible':''),shake?'warn':'');
-    h+='</div><p class="wx-overview-foot">'+(valid?'Prévision reçue '+esc(fDateHeure(new Date(WX.t)))+' · Plages météo réelles, indépendantes de l’heure simulée. La visibilité des cibles reste à vérifier.':'— = donnée non confirmée.')+'</p></section>';
+    h+='</div><p class="wx-overview-foot">'+(valid?'Prévision reçue '+esc(fDateHeure(new Date(WX.t)))+(common?' · Météo réelle, non simulée.':' · Plages météo réelles, indépendantes de l’heure simulée. La visibilité des cibles reste à vérifier.'):'— = donnée non confirmée.')+'</p></section>';
     return h;
   }
   function pct(v) { return v === null ? '—' : String(Math.round(v)); }
@@ -1565,7 +1575,7 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
   function renderMeteo() {
     var h = '<h2 id="soir-weather" tabindex="-1">Météo pour observer</h2>';
     var nights = [];
-    try { nights = wxNights(); } catch (e) { nights = []; }
+    try { nights = wxNights(true); } catch (e) { nights = []; }
     if (!nights.length) {
       h += '<div class="card"><p class="txt">' + (wx.state === 'loading' ? 'Recherche de la prévision…' :
         (wx.err ? esc(wx.err) : 'Aucune prévision en mémoire. Il faut une connexion Internet pour l\'obtenir.')) + '</p>';
@@ -1575,7 +1585,7 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
     var LBL = ['Ce soir', 'Demain soir', 'Après-demain soir'];
     var VER = ['', 'Bonne soirée pour observer', 'Soirée passable : vise les cibles brillantes', 'Mauvaise soirée pour observer'];
     var ageMs=Date.now()-WX.t,valid=WX.lat===S.site.lat&&WX.lon===S.site.lon&&ageMs>=0&&ageMs<21600000;
-    h+='<div class="wx-guide"><p>Les périodes météo couvrent au moins 2 heures de suite. Le plan vérifie aussi les séances plus courtes selon les cibles visibles.</p><button class="btn small" data-act="jump-plan">Voir mon plan de soirée</button></div>';
+    h+='<div class="wx-guide"><p>Les périodes météo couvrent au moins 2 heures de suite. Les plans vérifient aussi les séances plus courtes selon les cibles visibles.</p><div class="row-btn"><button class="btn small" data-act="jump-plan">Plan du ciel</button><button class="btn small" data-act="proto-page" data-v="lune" data-p="plan">Plan lunaire</button></div></div>';
     h += '<div class="wx-nights">';
     for (var i = 0; i < nights.length; i++) {
       var w = nights[i]; if(!valid){w.verdict=[0,'Prévision à actualiser','Données conservées pour consultation.'];}
@@ -2494,32 +2504,51 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
     h += '</div>';
     return h;
   }
-  function homeForecast(){
-    var h='<section class="home-forecast card"><h2>Les trois prochaines soirées</h2><div class="home-forecast-grid">';
-    var labels=['Ce soir','Demain soir','Après-demain soir'], nights=[], valid=WX&&WX.time&&isNum(WX.t)&&WX.lat===S.site.lat&&WX.lon===S.site.lon&&Date.now()-WX.t>=0&&Date.now()-WX.t<21600000;
-    if(valid){try{nights=wxNights(true);}catch(e){nights=[];}}
-    for(var k=0;k<3;k++){
-      var w=null;
-      for(var i=0;i<nights.length;i++){if(nights[i].k===k){w=nights[i];break;}}
-      var date=new Date(Date.now());date.setDate(date.getDate()+k);
-      if(w&&!wxSummaryStats(+w.start,w.until).cc){w=null;}
-      var tone=w?['','good','warn','hard'][w.verdict[0]]:'neutral';
-      h+='<article class="home-night '+tone+'"><div class="home-night-date">'+labels[k]+' · '+esc(fDate(w?w.start:date))+'</div>';
-      if(w){
-        h+='<strong>'+esc(w.verdict[1])+'</strong><span>Nuages '+Math.round(w.cloud)+' %'+(w.tmin!==null?' · '+num(w.tmin,0)+' °C':'')+'</span>';
-        h+=wxPeriodCard(w,true);
-      }else{h+='<strong>À confirmer</strong><span>Prévision '+(valid?'incomplète':WX?'à actualiser':'indisponible')+'</span>';}
-      h+='</article>';
-    }
-    return h+'</div><p class="small home-wx-note">Prévisions du début de soirée ; les plages indiquées couvrent la nuit. Vérifie le ciel avant de sortir.</p></section>';
+  function commonWeatherHeading(tone,label){
+    return '<div class="common-wx-head"><div><h2>Météo pour observer</h2><strong class="common-wx-status '+tone+'">Ce soir · '+esc(label)+'</strong></div><button type="button" class="btn common-wx-link" data-act="proto-page" data-v="soir" data-p="weather" data-tone="weather">Météo détaillée · 3 soirées <span aria-hidden="true">›</span></button></div>';
   }
-  function homeMoon(c){
-    var m=c.moon,n=c.night;
-    var h='<section class="home-moon card"><div class="home-moon-text"><h2>La Lune '+(S.time?'à l’heure choisie':'dans le ciel')+'</h2><strong class="home-moon-phase">'+esc(m.name)+'</strong><b class="home-moon-pct">'+Math.round(m.frac*100)+' % éclairée</b>';
-    h+='<p>'+esc(m.alt>0?'Levée · '+Math.round(m.alt)+'° · '+CielAstro.direction(m.az):'Sous l’horizon'+(m.rise?' · lever à '+fHeure(m.rise):''))+'</p>';
-    h+='<button type="button" class="btn home-moon-link" data-act="proto-page" data-v="lune" data-p="home">Explorer la Lune <span aria-hidden="true">›</span></button></div>';
-    if(S.mode!=='nuit'){h+='<figure class="home-moon-image"><canvas id="home-moon-canvas" width="180" height="180" role="img" aria-label="Phase lunaire calculée à l’heure choisie"></canvas><figcaption>Simulation · NASA/LRO</figcaption></figure>';}
-    return h+'</section>';
+  function homeChoice(c){
+    var m=c.moon,n=c.night,pausedSky=tour&&tour.stage!==4,pausedLuna=lunarTour&&lunarTour.stage!==2;
+    var h='<h2 class="choice-heading">Que veux-tu observer ?</h2><div class="choice-grid">';
+    h+='<button type="button" class="choice-card choice-sky" data-act="proto-page" data-v="soir" data-p="sky" data-tone="sky"><span class="choice-body"><strong>Explorer le ciel</strong><span>Planètes, étoiles, galaxies, nébuleuses et amas.</span><span class="choice-detail">'+(pausedSky?'Séance en cours · reprendre':'Carte du ciel · Plan de soirée · Séance guidée')+'</span></span>';
+    if(S.mode!=='nuit'){h+='<canvas id="home-sky-canvas" width="180" height="180" aria-hidden="true"></canvas>';}
+    h+='<span class="choice-arrow" aria-hidden="true">›</span></button>';
+    h+='<button type="button" class="choice-card choice-moon" data-act="proto-page" data-v="lune" data-p="home" data-tone="moon"><span class="choice-body"><strong>Explorer la Lune</strong><span>Cratères, montagnes, mers et sites Apollo.</span><span class="choice-detail">'+esc(m.name)+' · '+Math.round(m.frac*100)+' %<br>'+esc(m.alt>0?'Levée · '+Math.round(m.alt)+'° · '+CielAstro.direction(m.az):'Sous l’horizon'+(m.rise?' · lever à '+fHeure(m.rise):''))+(pausedLuna?'<br>Séance en cours · reprendre':'')+'</span></span>';
+    if(S.mode!=='nuit'){h+='<span class="choice-figure"><canvas id="home-moon-canvas" width="180" height="180" aria-hidden="true"></canvas><small>Simulation NASA/LRO</small></span>';}
+    h+='<span class="choice-arrow" aria-hidden="true">›</span></button></div>';
+    return h;
+  }
+  function commonFacts(c){
+    var n=c.night;
+    return '<div class="common-facts"><span>Coucher du Soleil <strong>'+esc(n.sunset?fHeure(n.sunset):'déjà couché')+'</strong></span><span>Nuit noire <strong>'+esc(n.astroDusk?'à '+fHeure(n.astroDusk):'en cours')+'</strong></span></div>';
+  }
+  function drawHomeSky(){
+    var cv=$('home-sky-canvas');if(!cv||S.mode==='nuit'||!cv.getContext){return;}
+    try{
+      var c=compute(now()),ct=cv.getContext('2d'),R=84,mid=90,rot=c.rot,k,i,h,p,prev;
+      function xy(h){var r=R*Math.tan((90-h.alt)*Math.PI/360),a=h.az*Math.PI/180;return [mid-r*Math.sin(a),mid-r*Math.cos(a)];}
+      ct.clearRect(0,0,180,180);ct.beginPath();ct.arc(mid,mid,R,0,Math.PI*2);ct.fillStyle='#101e3b';ct.fill();ct.save();ct.clip();
+      ct.strokeStyle='#607ba5';ct.lineWidth=.6;ct.beginPath();
+      for(k=0;k<CIEL_DATA.lines.length;k++){
+        var seg=CIEL_DATA.lines[k];prev=null;
+        for(i=0;i<seg.length;i+=2){
+          h=CielAstro.fixedAltAz(rot,seg[i],seg[i+1]);p=xy(h);
+          if(prev&&h.alt>-25){ct.moveTo(prev[0],prev[1]);ct.lineTo(p[0],p[1]);}
+          prev=h.alt>-25?p:null;
+        }
+      }
+      ct.stroke();ct.fillStyle='#e9f1ff';
+      for(i=0;i<CIEL_DATA.stars.length;i++){
+        var star=CIEL_DATA.stars[i];if(star[2]>4.5){break;}
+        h=CielAstro.fixedAltAz(rot,star[0],star[1]);if(h.alt<0){continue;}
+        p=xy(h);ct.beginPath();ct.arc(p[0],p[1],Math.max(.55,(5.2-star[2])*.38),0,Math.PI*2);ct.fill();
+      }
+      for(i=0;i<c.vis.length;i++){
+        var item=c.vis[i];if(item.cat!=='sol'||item.alt<0){continue;}
+        p=xy(item);ct.fillStyle=item.id==='Moon'?'#f6f0df':'#f5ce71';ct.beginPath();ct.arc(p[0],p[1],2.1,0,Math.PI*2);ct.fill();
+      }
+      ct.restore();
+    }catch(e){}
   }
   function homeTargets(c,status){
     var plan=status.homeTargets||[], chosen=[], seen={}, i,it, planned=status.available&&plan.length>0;
@@ -2556,20 +2585,21 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
   var homeMoonCache=null;
   function renderSoir() {
     if (protoSection==='tour' && tourOpen && tour) { wxAuto(); return renderTour(); }
+    if(protoSection==='weather'){wxAuto();return renderMeteo();}
     var c = compute(now());
     var n = c.night, mo = c.moon;
+    if(protoSection==='home'){wxAuto();return timeBar()+wxOverview({},true)+homeChoice(c)+commonFacts(c);}
     var status = {}, planHtml = renderPlanSoiree(c,status);
-    if(protoSection==='weather'){wxAuto();return renderMeteo();}
     if(protoSection==='plan'){wxAuto();return timeBar()+planHtml;}
     if(protoSection!=='targets'){
-      wxAuto();return timeBar()+status.verdict+'<div class="home-summary">'+homeMoon(c)+wxOverview(status)+'</div>'+nightFacts(c)+
-      '<div class="proto-grid home-actions">'+
+      wxAuto();return timeBar()+status.verdict+nightFacts(c)+
+      '<div class="proto-grid sky-actions">'+
       (tour&&tour.stage!==4?protoAction('trip-resume','Reprendre ma séance','Retour à la progression en cours',true):
       status.available?protoAction('trip-begin','Commencer ma séance','Préparation et observation guidée',true):
       '<div class="card no-session"><span class="session-status-icon" aria-hidden="true">—</span><strong>Pas de séance proposée</strong><p>Vérifie les conditions et le plan.</p></div>')+
       protoTile('soir','plan','Mon plan de soirée','Choisir la durée et les cibles')+
-      protoTile('soir','weather','Météo détaillée','Prévisions horaires et trois soirées')+
-      protoTile('soir','targets','Cibles disponibles','Planètes, amas, nébuleuses et galaxies')+'</div>'+homeForecast()+homeTargets(c,status);
+      protoTile('carte','home','Carte du ciel','Repérer les constellations et les astres')+
+      protoTile('soir','targets','Cibles disponibles','Planètes, amas, nébuleuses et galaxies')+'</div>'+homeTargets(c,status);
     }
     var h = timeBar();
     if (S.autoNight && S.time) {
@@ -4331,14 +4361,14 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
     panel.innerHTML=h+'<button type="button" class="btn small" data-act="proto-reading">Fermer ce menu</button>';
   }
   function protoMenu(){
-    return '<div class="card"><h2>Version d’essai 3.0.7</h2><p>Ton application officielle et ton vrai carnet ne sont pas modifiés. Les observations et réglages de cette maquette sont séparés.</p><p><a class="btn" href="./">Ouvrir la version officielle</a></p></div><div class="proto-grid">'+
+    return '<div class="card"><h2>Version d’essai 3.0.8</h2><p>Ton application officielle et ton vrai carnet ne sont pas modifiés. Les observations et réglages de cette maquette sont séparés.</p><p><a class="btn" href="./">Ouvrir la version officielle</a></p></div><div class="proto-grid">'+
     protoTile('guide','home','Guide du télescope','Installation et StarSense')+
     protoTile('memo','home','Aide-mémoire','Procédures et astuces')+
     protoTile('reglages','home','Réglages','Affichage, oculaires, lieu et diagnostic')+'</div>';
   }
   function protoTitle(){
     var views={soir:'Ce soir',carte:'Carte du ciel',lune:'Lune',pointer:'Pointer',guide:'Guide',memo:'Aide-mémoire',carnet:'Carnet',reglages:'Réglages',menu:'Menu'};
-    var sections={plan:S.view==='lune'?'Plan lunaire':'Plan de soirée',weather:'Météo',targets:'Cibles disponibles',atlas:'Atlas lunaire',apollo:'Missions Apollo',detail:'Fiche lunaire',progress:'Mes découvertes',knowledge:'Comprendre la Lune',new:'Nouvelle observation',backup:'Copie de sécurité',tour:'Séance guidée'};
+    var sections={sky:'Explorer le ciel',plan:S.view==='lune'?'Plan lunaire':'Plan de soirée',weather:'Météo',targets:'Cibles disponibles',atlas:'Atlas lunaire',apollo:'Missions Apollo',detail:'Fiche lunaire',progress:'Mes découvertes',knowledge:'Comprendre la Lune',new:'Nouvelle observation',backup:'Copie de sécurité',tour:'Séance guidée'};
     return sections[protoSection]||views[S.view];
   }
   function protoPush(){
@@ -4417,7 +4447,7 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
       h = '<p class="banner">Une erreur est survenue dans cet écran : ' + esc(e && e.message ? e.message : e) + '</p>';
     }
     main.innerHTML = h;
-    if (S.view === 'soir' && protoSection==='home') { drawHomeMoon(); }
+    if (S.view === 'soir' && protoSection==='home') { drawHomeSky(); drawHomeMoon(); }
     if (S.view === 'carte') { bindMap(); }
     if (S.view === 'lune') {
       if(photoOpen){photo=$('luna-photo-'+luna.selected);if(photo){photo.open=true;}}
