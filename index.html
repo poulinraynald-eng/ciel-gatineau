@@ -332,7 +332,7 @@ body[data-mode="nuit"] .trip-head { color:var(--accent-ink); }
 .soir-actions { display:flex; flex-wrap:wrap; margin:0 -5px 4px; }
 .soir-actions .btn { margin:0 5px 10px; min-height:50px; padding:10px 12px; flex:1 1 140px; }
 .soir-actions .btn:first-child { flex:1.4 1 210px; }
-body[data-mode="jour"] .soir-actions .primary { background:var(--good); border-color:var(--good); }
+body[data-mode="jour"] .soir-actions .primary { background:var(--accent); border-color:var(--accent); }
 .soir-actions .btn[disabled] { color:var(--muted); opacity:1; background:var(--chip); cursor:default; }
 @media(max-width:560px) {
   .soir-actions .btn:first-child { flex-basis:100%; }
@@ -346,6 +346,17 @@ body[data-mode="jour"] .soir-actions .primary { background:var(--good); border-c
 .sortie.hard { border-left-color:var(--hard); }
 .sortie.hard h2 { color:var(--hard); }
 body[data-mode="nuit"] .sortie h2 { color:var(--accent-ink); }
+.sortie-summary { display:grid; grid-template-columns:minmax(310px, 1fr) minmax(600px, 2fr); grid-gap:16px; align-items:center; }
+.sortie-data { display:grid; grid-template-columns:1fr 1.45fr 1fr .8fr; grid-gap:8px; margin:0; }
+.sortie-data div { background:var(--bg); border-radius:9px; padding:10px 5px; text-align:center; }
+.sortie-data dt, .sortie-data small { display:block; font-size:14px; color:var(--muted); font-weight:500; }
+.sortie-data dd { margin:3px 0 0; font-size:20px; font-weight:700; font-variant-numeric:tabular-nums; }
+.sortie-data small { margin-top:3px; }
+.sortie .sortie-targets { border-top:1px solid var(--line); padding-top:8px; margin-top:10px; }
+body[data-mode="nuit"] .sortie-data dd { color:var(--accent-ink); }
+body[data-mode="nuit"] .sortie-data dt, body[data-mode="nuit"] .sortie-data small { color:var(--ink); }
+@media(max-width:1050px) { .sortie-summary { grid-template-columns:1fr; grid-gap:10px; } }
+@media(max-width:720px) { .sortie-data { grid-template-columns:1fr 1fr; } .sortie-data dd { font-size:18px; } }
 </style>
 </head>
 <body data-mode="jour">
@@ -727,7 +738,7 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
 /* Compagnon de telescope - application. Syntaxe ES5 uniquement (Safari iOS 12). */
 (function () {
   'use strict';
-  var VERSION = '2.1.0';
+  var VERSION = '2.1.1';
   var FOCALE = 2032; /* NexStar 8SE, en mm */
   var CHAMP_APPARENT = 50; /* degres, valeur typique d'un oculaire Plossl */
 
@@ -1103,7 +1114,7 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
     }
     var LBL = ['Ce soir', 'Demain soir', 'Après-demain soir'];
     var VER = ['', 'Bonne soirée pour observer', 'Soirée passable : vise les cibles brillantes', 'Mauvaise soirée pour observer'];
-    var BEST = ['', 'Période favorable', 'Conditions incertaines', 'Voile possible, hors plan'];
+    var BEST = ['', 'Plage météo favorable', 'Plage météo incertaine', 'Voile possible, hors plan'];
     h += '<div class="wx-nights">';
     for (var i = 0; i < nights.length; i++) {
       var w = nights[i];
@@ -1112,7 +1123,7 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
       h += '<span class="wx-num">Nuages ' + Math.round(w.cloud) + ' %' + (w.pp >= 0 ? ' · précipitations ' + Math.round(w.pp) + ' %' : '') + (w.tmin !== null ? ' · ' + num(w.tmin, 0) + ' °C' : '') + '</span>';
       if (w.layers) { h += '<span class="wx-num">Bas ' + Math.round(w.layers[0]) + ' % · moyens ' + Math.round(w.layers[1]) + ' % · élevés ' + Math.round(w.layers[2]) + ' %</span>'; }
       if (w.best) {
-        h += '<span class="wx-best">' + BEST[w.best.level] + (w.best.all ? ' : toute la nuit' : ' : de ' + esc(fHeure(w.best.from)) + ' à ' + esc(fHeure(w.best.to))) + ' (nuages ' + Math.round(w.best.cloud) + ' %)</span>';
+        h += '<span class="wx-best">' + BEST[w.best.level] + (w.best.all ? ' · toute la nuit' : ' · de ' + esc(fHeure(w.best.from)) + ' à ' + esc(fHeure(w.best.to))) + ' (nuages ' + Math.round(w.best.cloud) + ' %)</span>';
       } else {
         h += '<span class="wx-best">Aucune période de deux heures repérée</span>';
       }
@@ -1705,9 +1716,20 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
     var tone='warn', title='Incertain · Vérifie le ciel', lines=[];
     var t,i,p,w,prep,lo=101,hi=-1,risk=0,clear=true,flags={},targets=[],why=[];
     function stamp(ms) { return fDateHeure(new Date(ms)); }
+    var indicators='', names='';
+    function metric(label,value,note) {
+      return '<div><dt>'+esc(label)+'</dt><dd>'+esc(value)+
+        (note?'<small>'+esc(note)+'</small>':'')+'</dd></div>';
+    }
     function html() {
-      var h='<section class="sortie '+tone+'" aria-label="Verdict de sortie"><h2>'+esc(title)+'</h2>';
+      var h='<section class="sortie '+tone+'" aria-label="Verdict de sortie">';
+      if (indicators) { h+='<div class="sortie-summary"><div>'; }
+      h+='<h2>'+esc(title)+'</h2>';
       for (var j=0;j<lines.length;j++) { h+='<p>'+esc(lines[j])+'</p>'; }
+      if (indicators) {
+        h+='</div><dl class="sortie-data">'+indicators+'</dl></div>';
+        h+='<p class="sortie-targets">'+esc(names)+'</p>';
+      }
       return h+'</section>';
     }
     if (!plan.length) {
@@ -1773,23 +1795,27 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
         break;
       }
     }
-    lines.push((!meteo.active?'Horaire sans météo':clear?'Météo favorable':'Période incertaine')+
-      ' · '+stamp(span.from)+' → '+(fDate(new Date(span.from))===fDate(new Date(span.to))?
-      fHeure(new Date(span.to)):stamp(span.to)));
-    if (hi>=0) {
-      lines.push('Nuages '+(lo===hi?lo:lo+' à '+hi)+' % · Risque de précipitations jusqu’à '+risk+' %');
-    }
+    var begin=new Date(span.from), finish=new Date(span.to), ready=new Date(prep);
+    var dates=fDate(begin)+(fDate(begin)===fDate(finish)?'':' → '+fDate(finish));
+    var label=meteo.session?'Séance proposée':best?'Observation conseillée':'Première cible';
+    indicators=metric('Préparation',!meteo.active?'À confirmer':prep>nowMs?fHeure(ready):'Maintenant',
+      meteo.active?(prep>nowMs?fDate(ready):''):'Météo indisponible')+
+      metric(label,fHeure(begin)+' à '+fHeure(finish),dates)+
+      metric('Nuages',hi<0?'Inconnus':(lo===hi?lo:lo+' à '+hi)+' %',
+        hi<0?'':'Risque de pluie ou neige '+(risk?'jusqu’à '+risk+' %':'0 %'))+
+      metric('Cibles',String(targets.length),'Dans cette période');
     if (meteo.active) {
+      lines.push(clear?'Météo favorable pendant la période proposée.':'Conditions incertaines pendant la période proposée.');
       if (flags.shake) { why.push('Le vent ou les rafales peuvent faire trembler l’image.'); }
       if (flags.dew) { why.push('Risque de buée.'); }
       if (flags.partial) { why.push('Certaines mesures manquent.'); }
       if (flags.moon) { why.push('La Lune peut masquer les cibles pâles.'); }
       if (why.length) { lines.push(why.join(' ')); }
-      lines.push((inside?'Préparation à l’intérieur':'Préparation')+' · '+(prep>nowMs?stamp(prep):'maintenant')+
-        (inside?' · Précipitations possibles ou données incomplètes.':' · Vérifie le ciel avant de sortir.'));
+      lines.push(inside?'Prépare le matériel à l’intérieur. Précipitations possibles ou données incomplètes.':
+        'Vérifie le ciel avant de sortir.');
     }
-    if (targets.length) { lines.push('À observer durant cette période · '+targets.join(', ')); }
-    else { lines.push('Première cible du plan · '+plan[0].item.name+' à '+stamp(plan[0].slot.time)); }
+    names=targets.length?'À observer durant cette période · '+targets.join(', '):
+      'Première cible du plan · '+plan[0].item.name+' à '+stamp(plan[0].slot.time);
     return html();
   }
   function renderPlanSoiree(c, status) {
