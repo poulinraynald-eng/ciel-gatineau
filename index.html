@@ -338,6 +338,14 @@ body[data-mode="jour"] .soir-actions .primary { background:var(--good); border-c
   .soir-actions .btn:first-child { flex-basis:100%; }
   .soir-actions .btn { flex-basis:115px; padding:8px 5px; }
 }
+.sortie { border:1px solid var(--line); border-left:6px solid var(--warn); border-radius:12px; background:var(--surface); padding:12px 16px; margin:0 0 14px; }
+.sortie h2 { font-size:20px; margin:0 0 5px; color:var(--warn); }
+.sortie p { margin:3px 0; font-size:16px; }
+.sortie.good { border-left-color:var(--good); }
+.sortie.good h2 { color:var(--good); }
+.sortie.hard { border-left-color:var(--hard); }
+.sortie.hard h2 { color:var(--hard); }
+body[data-mode="nuit"] .sortie h2 { color:var(--accent-ink); }
 </style>
 </head>
 <body data-mode="jour">
@@ -719,7 +727,7 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
 /* Compagnon de telescope - application. Syntaxe ES5 uniquement (Safari iOS 12). */
 (function () {
   'use strict';
-  var VERSION = '2.0.2';
+  var VERSION = '2.1.0';
   var FOCALE = 2032; /* NexStar 8SE, en mm */
   var CHAMP_APPARENT = 50; /* degres, valeur typique d'un oculaire Plossl */
 
@@ -1691,6 +1699,99 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
     h += '<button type="button" class="btn" data-act="jump-weather" aria-controls="soir-weather">Météo</button>';
     return h + '</div>';
   }
+  /* Même période, mêmes critères et mêmes cibles que le plan affiché. */
+  function sortieVerdict(plan,meteo,best,inside,periods) {
+    var step=900000, nowMs=Date.now(), span=meteo.session || best;
+    var tone='warn', title='Incertain · Vérifie le ciel', lines=[];
+    var t,i,p,w,prep,lo=101,hi=-1,risk=0,clear=true,flags={},targets=[],why=[];
+    function stamp(ms) { return fDateHeure(new Date(ms)); }
+    function html() {
+      var h='<section class="sortie '+tone+'" aria-label="Verdict de sortie"><h2>'+esc(title)+'</h2>';
+      for (var j=0;j<lines.length;j++) { h+='<p>'+esc(lines[j])+'</p>'; }
+      return h+'</section>';
+    }
+    if (!plan.length) {
+      if (meteo.active && !meteo.missing) {
+        tone='hard'; title='Défavorable · Reporte ta sortie';
+        if (meteo.cloudy) { why.push('nuages trop épais'); }
+        if (meteo.wet) { why.push('précipitations possibles'); }
+        for (i=0;i<periods.length;i++) {
+          if (periods[i].why.indexOf('brouillard')>=0) { why.push('brouillard possible'); break; }
+        }
+        lines.push('Aucune période propice pour les cibles du plan'+(why.length?' ('+why.join(', ')+')':'')+'.');
+      } else {
+        title='Incertain · Aucune séance proposée';
+        lines.push(meteo.missing ? 'Prévisions incomplètes. Actualise la météo avant de décider.' :
+          'Aucune cible assez haute pour la période choisie. Vérifie l’heure du plan.');
+      }
+      return html();
+    }
+    if (!span) { span={from:plan[0].slot.time,to:plan[0].slot.time+step}; }
+    if (S.time && span.from+step<=nowMs) {
+      title='Incertain · Heure passée';
+      lines.push('Touche « Maintenant » pour recalculer la sortie.');
+      return html();
+    }
+    prep=span.from-2*step;
+    for (i=0;i<plan.length;i++) {
+      p=plan[i];
+      if (p.slot.time>=span.from && p.slot.time<span.to) {
+        targets.push(p.item.name);
+        if (p.item.moon && p.slot.bright) { flags.moon=true; }
+      }
+    }
+    if (meteo.active) {
+      for (t=span.from;t<span.to;t+=step) {
+        w=meteo.slots[t];
+        if (!w || w.missing || w.blocked) { clear=false; flags.partial=true; continue; }
+        if (!planClear(w)) { clear=false; }
+        lo=Math.min(lo,Math.round(w.cloud)); hi=Math.max(hi,Math.round(w.cloud));
+        risk=Math.max(risk,Math.round(w.risk));
+        if (w.shake) { flags.shake=true; }
+        if (w.dew) { flags.dew=true; }
+        if (w.partial) { flags.partial=true; }
+      }
+      if (clear && !flags.moon && !inside && prep<=nowMs) {
+        tone='good'; title='Favorable · Prépare ton télescope';
+      } else if (clear && !flags.moon) {
+        title='Incertain · Attends avant de sortir le télescope';
+      } else { title='Incertain · Surveille le ciel'; }
+    } else {
+      title='Incertain · Météo non confirmée';
+      lines.push(meteo.note);
+    }
+    if (meteo.active && prep>nowMs) {
+      for (i=0;i<periods.length;i++) {
+        p=periods[i];
+        if (p.from>nowMs+60000 || p.to<=nowMs || p.from>=span.from) { continue; }
+        if (p.rain) { lines.push('Précipitations possibles en ce moment.'); }
+        else if (p.overcast) { lines.push('Trop de nuages en ce moment.'); }
+        else if (p.why && p.level!=='good') { lines.push(p.why+'.'); }
+        else if (p.level==='good' && !inside && clear && !flags.moon) {
+          tone='good'; title='Favorable · Tu peux déjà observer';
+        }
+        break;
+      }
+    }
+    lines.push((!meteo.active?'Horaire sans météo':clear?'Météo favorable':'Période incertaine')+
+      ' · '+stamp(span.from)+' → '+(fDate(new Date(span.from))===fDate(new Date(span.to))?
+      fHeure(new Date(span.to)):stamp(span.to)));
+    if (hi>=0) {
+      lines.push('Nuages '+(lo===hi?lo:lo+' à '+hi)+' % · Risque de précipitations jusqu’à '+risk+' %');
+    }
+    if (meteo.active) {
+      if (flags.shake) { why.push('Le vent ou les rafales peuvent faire trembler l’image.'); }
+      if (flags.dew) { why.push('Risque de buée.'); }
+      if (flags.partial) { why.push('Certaines mesures manquent.'); }
+      if (flags.moon) { why.push('La Lune peut masquer les cibles pâles.'); }
+      if (why.length) { lines.push(why.join(' ')); }
+      lines.push((inside?'Préparation à l’intérieur':'Préparation')+' · '+(prep>nowMs?stamp(prep):'maintenant')+
+        (inside?' · Précipitations possibles ou données incomplètes.':' · Vérifie le ciel avant de sortir.'));
+    }
+    if (targets.length) { lines.push('À observer durant cette période · '+targets.join(', ')); }
+    else { lines.push('Première cible du plan · '+plan[0].item.name+' à '+stamp(plan[0].slot.time)); }
+    return html();
+  }
   function renderPlanSoiree(c, status) {
     var rows = planPositions(c), meteo = planPrevisions(rows), plan = planChoix(c, meteo, tourRevision());
     if (status) { status.available = plan.length > 0 && plan[plan.length-1].slot.time+900000 > Date.now(); }
@@ -1889,6 +1990,7 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
       h += '<p class="small">Le vent et les rafales peuvent faire vibrer le télescope. La Lune gêne surtout les galaxies et les nébuleuses pâles. La turbulence de l’air et la transparence du ciel ne sont pas mesurées.</p>';
       h += '<p class="small">' + esc(meteo.note) + ' Prévisions horaires. Le plan compare les heures d’observation par intervalles de 15 minutes.</p>';
     }
+    if (status) { status.verdict=sortieVerdict(plan,meteo,best,inside,periods); }
     return h;
   }
   function renderSoir() {
@@ -1896,7 +1998,7 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
     var c = compute(now());
     var n = c.night, mo = c.moon;
     var status = {}, planHtml = renderPlanSoiree(c,status);
-    var h = timeBar() + eveningActions(status.available);
+    var h = timeBar() + eveningActions(status.available) + status.verdict;
     if (S.autoNight && S.time) {
       h += '<p class="banner">Il fait encore jour. Voici le ciel au début de la nuit, à ' + esc(fHeure(S.time)) + '.</p>';
     } else if (c.night.sunAlt > -6) {
@@ -3164,7 +3266,9 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
         if (S.map.sel || S.map.star) { mapInfo(true); }
         return;
       }
-      if (S.time && !tourOpen) { return; }
+      if (S.view==='soir' && !tourOpen && S.autoNight && S.time && +S.time<=Date.now()) {
+        S.time=null; S.autoNight=false;
+      }
       if (S.view === 'soir') { var st = $('main').scrollTop; render(); $('main').scrollTop = st; }
     }, 60000);
     render();
