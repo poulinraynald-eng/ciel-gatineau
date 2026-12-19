@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="apple-touch-icon" sizes="152x152" href="icon-152.png">
 <link rel="icon" type="image/png" href="icon-180.png">
-<title>Compagnon de télescope — Prototype 3.0.8</title>
+<title>Compagnon de télescope — Prototype 3.0.9</title>
 <style>
 /* Disposition : en-tete, zone de contenu defilante, barre d'onglets en bas.
    Deux mondes visuels choisis par l'utilisateur : jour (clair) et nuit (rouge sombre). */
@@ -741,7 +741,7 @@ body[data-reading="xlarge"] .common-wx .wx-overview-grid,body[data-reading="loup
 <header class="top">
   <div class="brand">
     <h1 id="proto-title">Compagnon de télescope</h1>
-    <p><span class="brand-project">Compagnon de télescope</span> · Prototype 3.0.8 · NexStar 8SE et StarSense</p>
+    <p><span class="brand-project">Compagnon de télescope</span> · Prototype 3.0.9 · NexStar 8SE et StarSense</p>
   </div>
   <button type="button" class="btn small" id="proto-back" data-act="proto-back" style="margin:0;display:none">← Retour</button>
   <button type="button" class="btn small" id="mode-btn" data-act="toggle-mode" style="margin:0">Mode nuit</button>
@@ -1004,6 +1004,16 @@ var CielAstro = (function () {
     return { alt: Math.asin(hz) / RAD, az: az };
   }
 
+  /* Fraction eclairee de la Lune vue du lieu d'observation.
+     Les deux vecteurs partent du centre lunaire, vers le Soleil et l'observateur.
+     Meme formule pour les fiches, l'accueil et la geometrie de l'atlas. */
+  function moonLightFraction(m,s,o) {
+    var ex=o.x-m.x, ey=o.y-m.y, ez=o.z-m.z;
+    var sx=s.x-m.x, sy=s.y-m.y, sz=s.z-m.z;
+    var dot=(ex*sx+ey*sy+ez*sz)/(Math.sqrt(ex*ex+ey*ey+ez*ez)*Math.sqrt(sx*sx+sy*sy+sz*sz));
+    return (1+Math.max(-1,Math.min(1,dot)))/2;
+  }
+
   /* Astre du systeme solaire -> hauteur, azimut, magnitude, fraction eclairee */
   function bodyAltAz(name, date, refraction) {
     var t = Astronomy.MakeTime(date);
@@ -1015,7 +1025,8 @@ var CielAstro = (function () {
       try {
         var il = Astronomy.Illumination(name, t);
         out.mag = il.mag;
-        out.frac = il.phase_fraction;
+        out.frac = name === 'Moon' ? moonLightFraction(Astronomy.GeoMoon(t),
+          Astronomy.GeoVector('Sun',t,true),Astronomy.ObserverVector(t,o,false)) : il.phase_fraction;
       } catch (e) { out.mag = null; out.frac = null; }
     }
     return out;
@@ -1109,7 +1120,7 @@ var CielAstro = (function () {
   return {
     enu: enu, deviceBasis: deviceBasis,
     setObserver: setObserver, matrix: matrix, fixedAltAz: fixedAltAz, bodyAltAz: bodyAltAz,
-    sunAlt: sunAlt, night: night, moon: moon, direction: direction, riseSet: riseSet,
+    sunAlt: sunAlt, night: night, moon: moon, direction: direction, riseSet: riseSet, moonLightFraction: moonLightFraction,
     site: function () { return site; }
   };
 })();
@@ -1120,7 +1131,7 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
 /* Compagnon de telescope - application. Syntaxe ES5 uniquement (Safari iOS 12). */
 (function () {
   'use strict';
-  var VERSION = '3.0.8-prototype';
+  var VERSION = '3.0.9-prototype';
   var FOCALE = 2032; /* NexStar 8SE, en mm */
   var CHAMP_APPARENT = 50; /* degres, valeur typique d'un oculaire Plossl */
 
@@ -3742,7 +3753,7 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
     var sun=lunarUnit(fixed([s.x-m.x,s.y-m.y,s.z-m.z]));
     var eg=lunarUnit(fixed([-m.x,-m.y,-m.z]));
     var r=lunarUnit(lunarCross([0,0,1],e)), u=lunarCross(e,r);
-    return {e:e, sun:sun, r:r, u:u, eg:eg, phase:(1+lunarDot(e,sun))/2};
+    return {e:e, sun:sun, r:r, u:u, eg:eg, phase:CielAstro.moonLightFraction(m,s,obs)};
   }
   function lunarAxes(g) {
     var a=luna.turn*Math.PI/180,c=Math.cos(a),s=Math.sin(a),m=luna.mirror?-1:1;
@@ -4361,7 +4372,7 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
     panel.innerHTML=h+'<button type="button" class="btn small" data-act="proto-reading">Fermer ce menu</button>';
   }
   function protoMenu(){
-    return '<div class="card"><h2>Version d’essai 3.0.8</h2><p>Ton application officielle et ton vrai carnet ne sont pas modifiés. Les observations et réglages de cette maquette sont séparés.</p><p><a class="btn" href="./">Ouvrir la version officielle</a></p></div><div class="proto-grid">'+
+    return '<div class="card"><h2>Version d’essai 3.0.9</h2><p>Ton application officielle et ton vrai carnet ne sont pas modifiés. Les observations et réglages de cette maquette sont séparés.</p><p><a class="btn" href="./">Ouvrir la version officielle</a></p></div><div class="proto-grid">'+
     protoTile('guide','home','Guide du télescope','Installation et StarSense')+
     protoTile('memo','home','Aide-mémoire','Procédures et astuces')+
     protoTile('reglages','home','Réglages','Affichage, oculaires, lieu et diagnostic')+'</div>';
