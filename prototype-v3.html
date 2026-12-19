@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="apple-touch-icon" sizes="152x152" href="icon-152.png">
 <link rel="icon" type="image/png" href="icon-180.png">
-<title>Compagnon de télescope — Prototype 3.0.5</title>
+<title>Compagnon de télescope — Prototype 3.0.6</title>
 <style>
 /* Disposition : en-tete, zone de contenu defilante, barre d'onglets en bas.
    Deux mondes visuels choisis par l'utilisateur : jour (clair) et nuit (rouge sombre). */
@@ -649,13 +649,46 @@ body[data-mode="jour"] .fact-moon{background:#f4effc;border-left:4px solid #6550
 body[data-reading="xlarge"] .wx-overview-grid,body[data-reading="loupe"] .wx-overview-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 @media(max-width:950px){.wx-overview-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:520px){.wx-overview-grid,body[data-reading="xlarge"] .wx-overview-grid,body[data-reading="loupe"] .wx-overview-grid{grid-template-columns:minmax(0,1fr)}}
+/* 3.0.6 : identité visuelle et confort de lecture, sans changer les parcours. */
+.brand-project{font-weight:700;font-style:normal}
+body[data-mode="jour"] header.top{background:linear-gradient(105deg,#102c54,#183c65)}
+body[data-mode="jour"] .proto-tile:not(.proto-primary){background:linear-gradient(135deg,var(--tile-bg),var(--surface))}
+body[data-mode="jour"] .proto-tile:not(.proto-primary):hover{background:var(--tile-bg)}
+body[data-mode="jour"] .proto-tile[data-tone="weather"]{--tile-bg:#dff3ef}
+.proto-tile strong{letter-spacing:-.012em}
+.proto-tile .proto-arrow{right:13px}
+.proto-tile .proto-desc{max-width:100%}
+.proto-tile.has-preview{padding-right:180px;min-height:124px}
+.proto-tile .proto-preview{position:absolute;top:50%;right:40px;transform:translateY(-50%);width:126px;display:block;overflow:hidden;border:1px solid var(--line);border-radius:9px;background:var(--surface);text-align:center}
+.proto-tile .proto-preview img{display:block;width:126px;height:72px;object-fit:cover}
+.proto-tile .proto-preview span{font-size:11px;line-height:1.3;padding:4px 2px;font-weight:600;color:var(--muted)}
+.no-session{position:relative;align-self:stretch;display:flex;flex-direction:column;justify-content:center;padding:18px 15px 18px 76px;border:1px dashed var(--line);border-radius:12px;background:var(--surface);box-shadow:none;min-height:110px}
+.session-status-icon{position:absolute;left:15px;top:50%;transform:translateY(-50%);width:44px;height:44px;line-height:44px;text-align:center;border:1px solid var(--line);border-radius:12px;color:var(--muted);background:var(--bg);font-weight:800;font-size:24px}
+.no-session strong{font-size:calc(19px * var(--reading));line-height:1.25}
+.wx-overview{border-left-color:var(--line)}
+.wx-overview-cell strong{font-size:calc(22px * var(--reading))}
+.wx-overview-cell span{font-weight:700}
+.wx-overview-cell.warn strong{color:var(--warn)}
+.proto-luna-status{border-left:5px solid var(--line)}
+body[data-mode="jour"] .proto-luna-status{border-left-color:#6550a2;background:linear-gradient(110deg,#f3effc,#fff)}
+.luna-phase-track{width:100%;max-width:280px;height:9px;background:var(--bg);border:1px solid var(--line);overflow:hidden;border-radius:6px;margin:8px 0 12px}
+.luna-phase-track div{height:100%;background:var(--muted)}
+body[data-mode="jour"] .luna-phase-track div{background:#6550a2}
+body[data-mode="jour"] :focus{outline-color:var(--focus)}
+body[data-mode="jour"] header.top .btn:focus{outline-color:#ffe3a1}
+body[data-mode="nuit"] .proto-preview{display:none}
+body[data-mode="nuit"] .no-session{border-color:var(--line)}
+body[data-reading="xlarge"] .proto-tile.has-preview,body[data-reading="loupe"] .proto-tile.has-preview{padding-right:36px}
+body[data-reading="xlarge"] .proto-preview,body[data-reading="loupe"] .proto-preview{display:none}
+@media(max-width:1050px){.proto-tile.has-preview{padding-right:36px}.proto-tile .proto-preview{display:none}}
+@media(max-width:465px){.no-session{padding:14px 12px 14px 52px}.session-status-icon{left:8px;width:34px;height:34px;line-height:34px}.proto-tile.has-preview{padding-right:23px}}
 </style>
 </head>
 <body data-mode="jour">
 <header class="top">
   <div class="brand">
     <h1 id="proto-title">Compagnon de télescope</h1>
-    <p>Prototype 3.0.5 · NexStar 8SE et StarSense</p>
+    <p><span class="brand-project">Compagnon de télescope</span> · Prototype 3.0.6 · NexStar 8SE et StarSense</p>
   </div>
   <button type="button" class="btn small" id="proto-back" data-act="proto-back" style="margin:0;display:none">← Retour</button>
   <button type="button" class="btn small" id="mode-btn" data-act="toggle-mode" style="margin:0">Mode nuit</button>
@@ -1034,7 +1067,7 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
 /* Compagnon de telescope - application. Syntaxe ES5 uniquement (Safari iOS 12). */
 (function () {
   'use strict';
-  var VERSION = '3.0.5-prototype';
+  var VERSION = '3.0.6-prototype';
   var FOCALE = 2032; /* NexStar 8SE, en mm */
   var CHAMP_APPARENT = 50; /* degres, valeur typique d'un oculaire Plossl */
 
@@ -1445,10 +1478,10 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
       h+='<p class="wx-overview-sub">'+(WX?'Prévision à actualiser dans Météo détaillée.':'Prévision indisponible. Consulte Météo détaillée.')+'</p>';
     }
     h+='<div class="wx-overview-grid">';
-    h+=cell('Nuages',range(stats.cc,'%'),'Sur la période');
+    h+=cell('Nuages',range(stats.cc,'%'),'Sur la période',stats.cc&&stats.cc.min>60?'warn':'');
     h+=cell('Température',range(stats.te,'°C'),'Prévue sur la période');
     var shake=(stats.wi&&stats.wi.max>=25)||(stats.gu&&stats.gu.max>=35);
-    h+=cell('Vent',peak(stats.wi,'km/h'),(stats.gu?'Rafales : '+peak(stats.gu,'km/h'):'Rafales : —')+(shake?' · Image instable possible':''),shake?'warn':'');
+    h+=cell('Vent maximal',peak(stats.wi,'km/h'),(stats.gu?'Rafales : '+peak(stats.gu,'km/h'):'Rafales : —')+(shake?' · Image instable possible':''),shake?'warn':'');
     h+=cell('Prochaine plage météo favorable',next?fHeure(new Date(next.from))+' à '+fHeure(new Date(next.to)):(valid?'Aucune repérée':'À confirmer'),
       next?fDate(new Date(next.from))+(fDate(new Date(next.from))!==fDate(new Date(next.to))?' → '+fDate(new Date(next.to)):''):'Au moins 2 h, sur trois soirées',next?'good':'');
     h+='</div><p class="wx-overview-foot">'+(valid?'Prévision reçue '+esc(fDateHeure(new Date(WX.t)))+' · Plages météo réelles, indépendantes de l’heure simulée. La visibilité des cibles reste à vérifier.':'— = donnée non confirmée.')+'</p></section>';
@@ -2423,7 +2456,7 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
       '<div class="proto-grid">'+
       (tour&&tour.stage!==4?protoAction('trip-resume','Reprendre ma séance','Retour à la progression en cours',true):
       status.available?protoAction('trip-begin','Commencer ma séance','Préparation et observation guidée',true):
-      '<div class="card no-session"><strong>Pas de séance proposée</strong><p>Vérifie les conditions et le plan.</p></div>')+
+      '<div class="card no-session"><span class="session-status-icon" aria-hidden="true">—</span><strong>Pas de séance proposée</strong><p>Vérifie les conditions et le plan.</p></div>')+
       protoTile('soir','plan','Mon plan de soirée','Choisir la durée et les cibles')+
       protoTile('soir','weather','Météo détaillée','Prévisions horaires et trois soirées')+
       protoTile('soir','targets','Cibles disponibles','Planètes, amas, nébuleuses et galaxies')+'</div>'+wxOverview(status);
@@ -4000,6 +4033,7 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
   }
   function lunarQuickStatus(m,g,date){
     return '<div class="card proto-luna-status"><h2>'+esc(m.name)+'</h2><strong class="luna-big">'+Math.round(g.phase*100)+' % éclairée</strong>'+
+      '<div class="luna-phase-track" role="presentation" aria-hidden="true"><div style="width:'+Math.round(g.phase*100)+'%"></div></div>'+
       lunarVisibility(m,date)+(m.alt>0?'<p>Hauteur : '+Math.round(m.alt)+'° · '+esc(CielAstro.direction(m.az))+'</p>':'')+
       '<p class="muted">Prochain lever : '+(m.rise?esc(fDateHeure(m.rise)):'—')+'<br>Prochain coucher : '+(m.set?esc(fDateHeure(m.set)):'—')+'</p></div>';
   }
@@ -4051,7 +4085,7 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
     return timeBar()+lunarQuickStatus(m,g,now())+'<div class="proto-grid">'+
       (lunarTour&&lunarTour.stage!==2?protoAction('luna-tour-resume','Reprendre ma séance lunaire','Continuer la progression',true):protoTile('lune','plan','Préparer une observation','Météo, éclairage et séance guidée',true))+
       protoTile('lune','atlas','Atlas lunaire','Carte interactive et 30 formations')+
-      protoTile('lune','apollo','Missions Apollo','Six sites et photographies scientifiques')+
+      protoTile('lune','apollo','Missions Apollo','Six sites et photographies orbitales')+
       protoTile('lune','progress','Mes découvertes','Progression des formations')+
       protoTile('lune','knowledge','Comprendre la Lune','Relief, lumière et références')+'</div>';
   }
@@ -4134,8 +4168,18 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
     if(view==='guide'||view==='memo'){return 'guide';}
     return 'sky';
   }
+  /* Deux aperçus d'archives déjà inclus dans les fiches, pas des vues à l'oculaire.
+     Aucun téléchargement supplémentaire ; aucune photo en mode nuit. */
+  function protoPreview(view,section){
+    if(view!=='lune'||S.mode==='nuit'){return '';}
+    var i=section==='atlas'?1:section==='apollo'?30:null;
+    if(i===null||!LUNA_PHOTOS[String(i)]){return '';}
+    var p=LUNA_PHOTOS[String(i)],caption=i===1?'Copernic · NASA':'Apollo 11 · NASA/LRO';
+    return '<span class="proto-preview" aria-hidden="true"><img alt="" src="data:image/jpeg;base64,'+p[3]+'"><span>'+caption+'</span></span>';
+  }
   function protoTile(view,section,title,desc,primary){
-    return '<button type="button" class="proto-tile'+(primary?' proto-primary':'')+'" data-tone="'+protoTone(view,section)+'" data-act="proto-page" data-v="'+view+'" data-p="'+section+'"><span class="proto-icon" aria-hidden="true">'+protoMark(view,section)+'</span><strong>'+esc(title)+'</strong><span class="proto-desc">'+esc(desc)+'</span><span class="proto-arrow" aria-hidden="true">›</span></button>';
+    var preview=protoPreview(view,section);
+    return '<button type="button" class="proto-tile'+(primary?' proto-primary':'')+(preview?' has-preview':'')+'" data-tone="'+protoTone(view,section)+'" data-act="proto-page" data-v="'+view+'" data-p="'+section+'"><span class="proto-icon" aria-hidden="true">'+protoMark(view,section)+'</span><strong>'+esc(title)+'</strong><span class="proto-desc">'+esc(desc)+'</span>'+preview+'<span class="proto-arrow" aria-hidden="true">›</span></button>';
   }
   function protoAction(act,title,desc,primary){
     var view=act.indexOf('luna')===0?'lune':'soir';
@@ -4177,7 +4221,7 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
     panel.innerHTML=h+'<button type="button" class="btn small" data-act="proto-reading">Fermer ce menu</button>';
   }
   function protoMenu(){
-    return '<div class="card"><h2>Version d’essai 3.0.5</h2><p>Ton application officielle et ton vrai carnet ne sont pas modifiés. Les observations et réglages de cette maquette sont séparés.</p><p><a class="btn" href="./">Ouvrir la version officielle</a></p></div><div class="proto-grid">'+
+    return '<div class="card"><h2>Version d’essai 3.0.6</h2><p>Ton application officielle et ton vrai carnet ne sont pas modifiés. Les observations et réglages de cette maquette sont séparés.</p><p><a class="btn" href="./">Ouvrir la version officielle</a></p></div><div class="proto-grid">'+
     protoTile('guide','home','Guide du télescope','Installation et StarSense')+
     protoTile('memo','home','Aide-mémoire','Procédures et astuces')+
     protoTile('reglages','home','Réglages','Affichage, oculaires, lieu et diagnostic')+'</div>';
