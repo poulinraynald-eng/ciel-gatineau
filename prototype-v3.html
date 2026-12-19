@@ -774,6 +774,7 @@ body[data-mode="nuit"] .wx-gauge .wx-bar span{background:var(--ink)}
 @media(max-width:760px){.pt-measures{grid-template-columns:repeat(2,minmax(0,1fr))}.choice-card{min-height:126px}}
 @media(max-width:450px){.wx-gauge .wx-bar{width:46px}}
 /* 3.0.12 – retouches ciblées : mêmes repères, météo et mode nuit préservés. */
+.choice-body{align-self:flex-start}
 .choice-body .choice-phase{font-size:calc(13px * var(--reading));color:var(--muted);margin-top:5px;line-height:1.4}
 .choice-card>canvas,.choice-figure{width:132px;max-width:29%}
 body[data-mode="jour"] .fact-moon{background:#e5edfa;border-left:4px solid #2456a4}
@@ -781,10 +782,11 @@ body[data-mode="jour"] .fact-moon{background:#e5edfa;border-left:4px solid #2456
 body[data-mode="jour"] .chip.d1,body[data-mode="jour"] .chip.d2,body[data-mode="jour"] .chip.d3{border:1px solid #153461;background:#e5edfa;color:#153461}
 body[data-mode="nuit"] .chip.d1,body[data-mode="nuit"] .chip.d2,body[data-mode="nuit"] .chip.d3{border:1px solid var(--line)}
 body[data-mode="jour"] .v-lune .proto-tile.proto-primary{background:#e5edfa;color:#153461;border-color:#2456a4}
+body[data-mode="jour"] .v-lune .proto-tile.proto-primary .proto-desc{color:#304765}
 body[data-mode="jour"] .v-lune .proto-tile.proto-primary strong,body[data-mode="jour"] .v-lune .proto-tile.proto-primary .proto-arrow{color:#153461}
 body[data-mode="jour"] .v-lune .proto-tile.proto-primary span.proto-icon:not(.proto-arrow){background:var(--surface);color:#153461}
 body[data-mode="jour"] .v-lune .proto-tile.proto-primary:hover,body[data-mode="jour"] .v-lune .proto-tile.proto-primary:focus{background:#d5e4f7}
-.proto-tile.has-preview{min-height:150px;padding-right:210px}
+.proto-tile.has-preview{min-height:168px;padding-right:210px}
 .proto-tile .proto-preview{width:164px;right:36px}
 .proto-tile .proto-preview img{width:100%;height:108px;object-fit:contain;background:#111}
 .proto-tile .proto-preview span{font-size:12px;padding:5px 3px}
