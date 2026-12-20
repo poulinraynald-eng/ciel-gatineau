@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="apple-touch-icon" sizes="152x152" href="icon-152.png">
 <link rel="icon" type="image/png" href="icon-180.png">
-<title>Compagnon de télescope — Prototype 3.0.12</title>
+<title>Compagnon de télescope — Prototype 3.0.13</title>
 <style>
 /* Disposition : en-tete, zone de contenu defilante, barre d'onglets en bas.
    Deux mondes visuels choisis par l'utilisateur : jour (clair) et nuit (rouge sombre). */
@@ -796,13 +796,51 @@ body[data-mode="jour"] .v-lune .proto-tile.proto-primary:hover,body[data-mode="j
 body[data-reading="xlarge"] .proto-tile.has-preview,body[data-reading="loupe"] .proto-tile.has-preview{padding-right:36px;min-height:0}
 body[data-reading="xlarge"] .proto-tile .proto-preview,body[data-reading="loupe"] .proto-tile .proto-preview{position:static;display:block;transform:none;width:100%;max-width:240px;margin-top:8px}
 body[data-mode="nuit"] .proto-tile .proto-preview{display:none}
+/* 3.0.13 — palette commune, contraste des commandes et météo lisible. */
+body[data-mode="jour"]{--navy:#153461;--pale:#e5edfa;--control-line:#647d9f;--control-focus:#174aa6}
+body[data-mode="nuit"]{--control-line:#b94b48;--control-focus:var(--focus)}
+body[data-mode] .btn:not(.primary):not(.on):not(.danger):not([disabled]),body[data-mode] select:not([disabled]),body[data-mode] input:not([type="checkbox"]):not([type="radio"]):not([disabled]),body[data-mode] textarea:not([disabled]){border-color:var(--control-line)}
+body[data-mode="jour"] header.top .btn:not(.reading-exit):not(#proto-back){border-color:#98b9e0}
+body[data-mode="jour"] header.top #proto-back{border-color:#a3c5f4}
+body[data-mode="jour"] header.top .reading-exit{border-color:#ffcd63}
+body[data-mode="jour"] .proto-tile:not(.proto-primary),body[data-mode="jour"] .choice-card{border-color:var(--control-line);border-left-color:#2456a4}
+body[data-mode="jour"] .fact-dark,body[data-mode="jour"] .fact-moon{background:var(--pale)}
+body[data-mode="jour"] .wx-overview-cell,body[data-mode="jour"] .sortie-data div,body[data-mode="jour"] .pt-measures>span{background:var(--pale)}
+body[data-mode="jour"] .wx-overview-cell.good,body[data-mode="jour"] .sortie-data .session-ring.good{background:var(--period)}
+body[data-mode="jour"] .wx-overview-cell.warn,body[data-mode="jour"] .sortie-data .session-ring.warn{background:var(--caution-bg)}
+body[data-mode="jour"] .wx-overview-cell.hard{background:var(--alert-bg);border-color:var(--hard)}
+body[data-mode="jour"] .wx-overview-cell.hard strong{color:var(--hard)}
+body[data-mode="jour"] .wx-overview-cell.good strong{color:var(--good)}
+body[data-mode="jour"] .luna-plan-verdict.luna-warn{background:var(--caution-bg)}
+body[data-mode="jour"] .luna-plan-verdict.luna-neutral{background:var(--pale);color:var(--muted);border-left-color:var(--control-line)}
+body[data-mode="jour"] .pt-status.hard{background:var(--alert-bg)}
+body[data-mode="jour"] .common-wx-link{background:var(--pale);color:var(--navy);border-color:var(--control-line)}
+.wx-night .wx-best.none{background:var(--bg)}
+.wx-night .wx-best{margin-top:10px}
+.wx-night .wx-when{margin-bottom:8px}
+.wx-night .wx-num{line-height:1.45}
+.wx-precautions{margin:0 0 14px;padding:11px 14px;border-left:4px solid var(--warn);background:var(--surface)}
+.wx-precautions h3{font-size:calc(17px * var(--reading));margin:0 0 7px;color:var(--warn)}
+.wx-precautions ul{margin:0;padding:0;list-style:none}
+.wx-precautions li{margin:0;padding:5px 0;line-height:1.4}
+.wx-precautions li+li{border-top:1px solid var(--line)}
+.wx-precautions strong{color:var(--warn);font-size:calc(15px * var(--reading))}
+.wx-precautions small{display:inline-block;margin-left:8px;color:var(--muted);font-size:calc(13px * var(--reading))}
+.wx-precautions.stale{border-left-color:var(--line)}
+.wx-precautions.stale h3,.wx-precautions.stale strong{color:var(--muted)}
+.wx-gauge .wx-bar{height:14px}
+.wx-gauge-key{line-height:1.5}
+.wx-best-label{display:block;font-weight:700}
+.sortie-data .session-ring small{margin-top:4px}
+body[data-mode="nuit"] .wx-precautions h3,body[data-mode="nuit"] .wx-precautions strong{color:var(--accent-ink)}
+body[data-mode="nuit"] .wx-precautions.stale h3,body[data-mode="nuit"] .wx-precautions.stale strong{color:var(--muted)}
 </style>
 </head>
 <body data-mode="jour">
 <header class="top">
   <div class="brand">
     <h1 id="proto-title">Compagnon de télescope</h1>
-    <p><span class="brand-project">Compagnon de télescope</span> · Prototype 3.0.12 · NexStar 8SE et StarSense</p>
+    <p><span class="brand-project">Compagnon de télescope</span> · Prototype 3.0.13 · NexStar 8SE et StarSense</p>
   </div>
   <button type="button" class="btn small" id="proto-back" data-act="proto-back" style="margin:0;display:none">← Retour</button>
   <button type="button" class="btn small" id="mode-btn" data-act="toggle-mode" style="margin:0">Mode nuit</button>
@@ -1192,7 +1230,7 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
 /* Compagnon de telescope - application. Syntaxe ES5 uniquement (Safari iOS 12). */
 (function () {
   'use strict';
-  var VERSION = '3.0.12-prototype';
+  var VERSION = '3.0.13-prototype';
   var FOCALE = 2032; /* NexStar 8SE, en mm */
   var CHAMP_APPARENT = 50; /* degres, valeur typique d'un oculaire Plossl */
 
@@ -1581,7 +1619,7 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
     var h='<section class="wx-overview card'+(common?' common-wx':'')+'" aria-label="Aperçu météo">';
     if(!common){h+='<h2>En un coup d’œil</h2>';}
     var age=WX?Date.now()-WX.t:NaN,valid=WX&&WX.time&&isNum(WX.t)&&WX.lat===S.site.lat&&WX.lon===S.site.lon&&age>=0&&age<21600000;
-    var nights=[],next=null,span=null,which='',stats={},i,j,w,today=null,tone='neutral',label='Prévision à confirmer';
+    var nights=[],next=null,alternative=null,span=null,which='',stats={},i,j,w,today=null,tone='neutral',label='Prévision à confirmer';
     function range(v,unit){return v?(Math.round(v.min)===Math.round(v.max)?Math.round(v.max):Math.round(v.min)+' à '+Math.round(v.max))+' '+unit:'—';}
     function peak(v,unit){return v?Math.round(v.max)+' '+unit:'—';}
     function cell(title,value,note,cls){
@@ -1592,6 +1630,7 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
       for(i=0;i<nights.length;i++){
         w=nights[i];
         if(w.k===0){today=w;}
+        if(w.best&&w.best.level>1&&(!alternative||+w.best.from<+alternative.from)){alternative=w.best;}
         for(j=0;j<w.runs.length;j++){
           if(!next||w.runs[j].from<next.from){next=w.runs[j];}
         }
@@ -1609,9 +1648,14 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
       else{h+='<p class="wx-overview-sub">'+(WX?'Prévision à actualiser dans Météo détaillée.':'Prévision indisponible. Consulte Météo détaillée.')+'</p>';}
     }
     h+='<div class="wx-overview-grid">';
-    h+=cell('Prochaine plage météo favorable',next?fHeure(new Date(next.from))+' à '+fHeure(new Date(next.to)):(valid?'Aucune repérée':'À confirmer'),
-      next?fDate(new Date(next.from))+(fDate(new Date(next.from))!==fDate(new Date(next.to))?' → '+fDate(new Date(next.to)):''):'Au moins 2 h, sur trois soirées',next?'good':'');
-    h+=cell('Nuages',range(stats.cc,'%'),common?'':'Sur la période',stats.cc&&stats.cc.min>60?'warn':'');
+    if(!next&&alternative){
+      h+=cell('Plage météo incertaine',wxSpanText(alternative.from,alternative.to,alternative.from),
+        fDate(new Date(alternative.from))+' · '+(alternative.level===3?'Nuages élevés possibles · hors plan':'Aucune favorable de 2 h repérée'),'warn');
+    }else{
+      h+=cell('Prochaine plage météo favorable',next?fHeure(new Date(next.from))+' à '+fHeure(new Date(next.to)):(valid?'Aucune repérée':'À confirmer'),
+        next?fDate(new Date(next.from))+(fDate(new Date(next.from))!==fDate(new Date(next.to))?' → '+fDate(new Date(next.to)):''):'Au moins 2 h, sur trois soirées · Séances courtes dans les plans',next?'good':'');
+    }
+    h+=cell('Nuages',range(stats.cc,'%'),common?'':'Sur la période',stats.cc&&stats.cc.min>60?'hard':'');
     h+=cell('Température',range(stats.te,'°C'),common?'':'Prévue sur la période');
     var shake=(stats.wi&&stats.wi.max>=25)||(stats.gu&&stats.gu.max>=35);
     h+=cell('Vent maximal',peak(stats.wi,'km/h'),(stats.gu?'Rafales : '+peak(stats.gu,'km/h'):'Rafales : —')+(shake?' · Image instable possible':''),shake?'warn':'');
@@ -1635,7 +1679,7 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
       return html+'</div>';
     }
     if(best){
-      return '<div class="wx-best uncertain">'+(best.level===2?'Conditions incertaines':'Voile possible, hors plan')+
+      return '<div class="wx-best uncertain">'+(best.level===2?'Conditions incertaines':'Nuages élevés possibles · hors plan')+
         '<b>'+esc(wxSpanText(best.from,best.to,w.start))+'</b>Nuages '+Math.round(best.cloud)+' %</div>';
     }
     return '<span class="wx-best none">Aucune période favorable de 2 h repérée</span>';
@@ -1659,16 +1703,16 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
       h += '<div class="row-btn"><button type="button" class="btn" data-act="wx">Obtenir la prévision</button></div></div>';
       return h;
     }
-    var LBL = ['Ce soir', 'Demain soir', 'Après-demain soir'];
+    var LBL = ['Ce soir', 'Demain soir', 'Après-demain soir'], precautions=[];
     var VER = ['', 'Bonne soirée pour observer', 'Soirée passable : vise les cibles brillantes', 'Mauvaise soirée pour observer'];
     var ageMs=Date.now()-WX.t,valid=WX.lat===S.site.lat&&WX.lon===S.site.lon&&ageMs>=0&&ageMs<21600000;
-    h+='<div class="wx-guide"><p>Les périodes météo couvrent au moins 2 heures de suite. Les plans vérifient aussi les séances plus courtes selon les cibles visibles.</p><div class="row-btn"><button class="btn small" data-act="jump-plan">Plan du ciel</button><button class="btn small" data-act="proto-page" data-v="lune" data-p="plan">Plan lunaire</button></div></div>';
+    h+='<div class="wx-guide"><p>Le bilan porte sur les 5 premières heures au maximum. Les plages météo couvrent au moins 2 h de suite. Une séance plus courte peut rester possible : consulte le plan du ciel ou de la Lune.</p><div class="row-btn"><button class="btn small" data-act="jump-plan">Plan du ciel</button><button class="btn small" data-act="proto-page" data-v="lune" data-p="plan">Plan lunaire</button></div></div>';
     h += '<div class="wx-nights">';
     for (var i = 0; i < nights.length; i++) {
       var w = nights[i]; if(!valid){w.verdict=[0,'Prévision à actualiser','Données conservées pour consultation.'];}
       h += '<div class="wx-night v' + w.verdict[0] + '"><span class="wx-when">' + LBL[w.k] + ' · ' + esc(fDate(w.start)) + '</span><span class="wx-num">'+esc(wxSpanText(w.start,w.until,w.start))+'</span><strong>' + w.verdict[1] + '</strong>';
       h += '<span class="wx-sub">' + (w.verdict[2] || VER[w.verdict[0]]) + '</span>';
-      h += '<span class="wx-num">Nuages ' + Math.round(w.cloud) + ' %' + (w.pp >= 0 ? ' · précipitations ' + Math.round(w.pp) + ' %' : '') + (w.tmin !== null ? ' · ' + num(w.tmin, 0) + ' °C' : '') + '</span>';
+      h += '<span class="wx-num">Nuages moyens ' + Math.round(w.cloud) + ' %' + (w.pp >= 0 ? ' · précipitations ' + Math.round(w.pp) + ' %' : '') + (w.tmin !== null ? ' · ' + num(w.tmin, 0) + ' °C' : '') + '</span>';
       if (w.layers) { h += '<span class="wx-num">Bas ' + Math.round(w.layers[0]) + ' % · moyens ' + Math.round(w.layers[1]) + ' % · élevés ' + Math.round(w.layers[2]) + ' %</span>'; }
       h+=wxPeriodCard(w,valid);
       var alerts = [];
@@ -1677,19 +1721,28 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
       if (w.tmin !== null && w.tmin < 0) { alerts.push('Sous zéro · Garde l’iPad au chaud entre deux regards'); }
       if (w.gust >= 35) { alerts.push('Rafales jusqu’à ' + Math.round(w.gust) + ' km/h · L’image peut trembler'); }
       else if (w.wind >= 25) { alerts.push('Vent soutenu · L’image peut trembler'); }
-      if (alerts.length) {
-        h += '<div class="wx-alerts" role="group" aria-label="Avertissements · ' + LBL[w.k] + '">';
-        for (var ai = 0; ai < alerts.length; ai++) { h += '<span class="chip warn">' + esc(alerts[ai]) + '</span>'; }
-        h += '</div>';
+      for(var ai=0;ai<alerts.length;ai++){
+        var existing=null;
+        for(var pi=0;pi<precautions.length;pi++){if(precautions[pi].text===alerts[ai]){existing=precautions[pi];break;}}
+        if(!existing){existing={text:alerts[ai],days:[]};precautions.push(existing);}
+        existing.days.push(LBL[w.k]);
       }
       h += '</div>';
     }
     h += '</div>';
+    if(precautions.length){
+      h+='<section class="card wx-precautions'+(valid?'':' stale')+'"><h3>'+(valid?'Précautions en début de soirée':'Précautions en début de soirée · prévision à actualiser')+'</h3><ul>';
+      for(var pi=0;pi<precautions.length;pi++){
+        var caution=precautions[pi],days=caution.days.length===3?'Les trois soirées':caution.days.join(' · ');
+        h+='<li><strong>'+esc(caution.text)+'</strong><small>'+esc(days)+'</small></li>';
+      }
+      h+='</ul></section>';
+    }
     var t = nights[0].k === 0 ? nights[0] : null;
     if (t) {
       var full=wxWindow(+t.start,t.end);
       var hasL = !!(full&&full.layers), rows=full?full.rows:t.rows;
-      h+='<h3>Prévisions heure par heure</h3><p class="wx-gauge-key small">'+(valid?'<span class="wx-key good">0–30 %</span> · <span class="wx-key warn">&gt;30 à 60 %</span> · <span class="wx-key hard">plus de 60 %</span> de nuages. Jauges de couverture nuageuse seulement.':'Prévision ancienne : jauges neutres, à actualiser.')+'</p>';
+      h+='<h3>Prévisions heure par heure</h3><p class="wx-gauge-key small">'+(valid?'<span class="wx-key good">Faible : 0–30 %</span> · <span class="wx-key warn">Modérée : &gt;30 à 60 %</span> · <span class="wx-key hard">Importante : plus de 60 %</span>. Couverture nuageuse seulement, pas la qualité globale du ciel.':'Prévision ancienne : jauges neutres, à actualiser.')+'</p>';
       h += '<div class="card wx-card"><table class="tbl wx-tbl"><thead><tr><th>Heure</th><th>Nuages</th>' + (hasL ? '<th>Bas · moyens · élevés</th>' : '') + '<th>Précip.</th><th>Temp.</th><th>Vent</th></tr></thead><tbody>';
       for (var j = 0; j < rows.length; j++) {
         var r = rows[j],goodHour=valid&&wxInRun(t.runs,r.d);
@@ -2338,7 +2391,7 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
         if (p.from>nowMs+60000 || p.to<=nowMs || p.from>=span.from) { continue; }
         if (p.rain) { lines.push('Précipitations possibles en ce moment.'); }
         else if (p.overcast) { lines.push('Trop de nuages en ce moment.'); }
-        else if (p.why && p.level!=='good') { lines.push(p.why+'.'); }
+        else if (p.why && p.level!=='good') { lines.push('En ce moment : '+p.why+'.'); }
         else if (p.level==='good' && !inside && clear && !flags.moon) {
           tone='good'; title='Favorable · Tu peux déjà observer';
         }
@@ -2348,16 +2401,17 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
     var begin=new Date(span.from), finish=new Date(span.to), ready=new Date(prep);
     var dates=fDate(begin)+(fDate(begin)===fDate(finish)?'':' → '+fDate(finish));
     var label=meteo.session?'Séance proposée':best?'Observation conseillée':'Première cible';
+    var sessionWeather=!meteo.active?'Météo à confirmer':clear?'Météo favorable':'Météo incertaine';
     indicators=metric('Préparation',!meteo.active?'À confirmer':prep>nowMs?fHeure(ready):'Maintenant',
       meteo.active?(prep>nowMs?fDate(ready):''):'Météo indisponible')+
-      metric(label,fHeure(begin)+' à '+fHeure(finish),dates,!meteo.active?'muted':clear?'good':'warn')+
+      metric(label,fHeure(begin)+' à '+fHeure(finish),dates+' · '+sessionWeather,!meteo.active?'muted':clear?'good':'warn')+
       metric('Nuages',hi<0?'Inconnus':(lo===hi?lo:lo+' à '+hi)+' %',
         hi<0?'':'Risque de pluie ou neige '+(risk?'jusqu’à '+risk+' %':'0 %'))+
       metric('Cibles',String(targets.length),'Dans cette période');
     if (meteo.active) {
       lines.push(clear?'Météo favorable pendant la période proposée.':'Conditions incertaines pendant la période proposée.');
       if (flags.shake) { why.push('Le vent ou les rafales peuvent faire trembler l’image.'); }
-      if (flags.dew) { why.push('Risque de buée.'); }
+      if (flags.dew) { why.push('Risque de buée pendant la séance.'); }
       if (flags.partial) { why.push('Certaines mesures manquent.'); }
       if (flags.moon) { why.push('La Lune peut masquer les cibles pâles.'); }
       if (why.length) { lines.push(why.join(' ')); }
@@ -2585,7 +2639,7 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
     return h;
   }
   function commonWeatherHeading(tone,label){
-    return '<div class="common-wx-head"><div><h2>Météo pour observer</h2><strong class="common-wx-status '+tone+'">Ce soir · '+esc(label)+'</strong></div><button type="button" class="btn common-wx-link" data-act="proto-page" data-v="soir" data-p="weather" data-tone="weather">Météo détaillée · 3 soirées <span aria-hidden="true">›</span></button></div>';
+    return '<div class="common-wx-head"><div><h2>Météo pour observer</h2><strong class="common-wx-status '+tone+'">Bilan ce soir · '+esc(label)+'</strong></div><button type="button" class="btn common-wx-link" data-act="proto-page" data-v="soir" data-p="weather" data-tone="weather">Météo détaillée · 3 soirées <span aria-hidden="true">›</span></button></div>';
   }
   function homeChoice(c){
     var m=c.moon,n=c.night,pausedSky=tour&&tour.stage!==4,pausedLuna=lunarTour&&lunarTour.stage!==2;
@@ -4109,7 +4163,7 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
     if(!b){
       h+='<p class="luna-bad"><strong>'+(p.total?'Aucune séance conseillée : météo défavorable.':'Aucun créneau avec des formations bien éclairées et une Lune assez haute.')+'</strong></p>';
     }else{
-      h+='<div class="luna-plan-verdict '+(b.quality===2?'luna-good':b.quality===1?'luna-warn':'luna-warn')+'"><strong>'+(b.quality===2?'Favorable selon la prévision':b.quality===1?'Conditions incertaines':'Créneau astronomique seulement — météo non confirmée')+'</strong><p>'+esc(fDateHeure(new Date(b.from)))+' → '+esc(fDateHeure(new Date(b.to)))+'</p></div>'+
+      h+='<div class="luna-plan-verdict '+(b.quality===2?'luna-good':b.quality===1?'luna-warn':'luna-neutral')+'"><strong>'+(b.quality===2?'Favorable selon la prévision':b.quality===1?'Conditions incertaines':'Créneau astronomique seulement — météo non confirmée')+'</strong><p>'+esc(fDateHeure(new Date(b.from)))+' → '+esc(fDateHeure(new Date(b.to)))+'</p></div>'+
         '<p><strong>Préparation : '+esc(fDateHeure(new Date(b.from-1800000)))+'</strong> · Prévois 30 minutes avant de sortir.</p><p>Lune à au moins '+Math.floor(b.alt)+'° de hauteur, vers le '+esc(CielAstro.direction(b.az))+(b.quality?' · Nuages jusqu’à '+Math.round(b.cloud)+' % · Risque de précipitations jusqu’à '+Math.round(b.risk)+' %':'')+'.</p>'+
         (b.flags?'<p class="luna-warn">'+esc(b.flags)+'</p>':'')+
         '<div class="row-btn"><button class="btn small" data-act="luna-plan-map" data-time="'+b.mid+'">Voir la carte à cette heure</button>'+((!lunarTour||lunarTour.stage===2)?((b.to>Date.now()?lunarTourBtn('begin','Préparer la séance guidée',true):'')+lunarTourBtn('demo','Essayer sans enregistrer')):lunarTourBtn('resume','Reprendre ma séance',true))+'</div>'+
@@ -4509,7 +4563,7 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
     panel.innerHTML=h+'<button type="button" class="btn small" data-act="proto-reading">Fermer ce menu</button>';
   }
   function protoMenu(){
-    return '<div class="card"><h2>Version d’essai 3.0.12</h2><p>Ton application officielle et ton vrai carnet ne sont pas modifiés. Les observations et réglages de cette maquette sont séparés. Le lien officiel ouvre un autre onglet.</p><p><a class="btn" href="./" target="_blank" rel="noopener noreferrer">Ouvrir la version officielle</a></p></div><div class="proto-grid">'+
+    return '<div class="card"><h2>Version d’essai 3.0.13</h2><p>Ton application officielle et ton vrai carnet ne sont pas modifiés. Les observations et réglages de cette maquette sont séparés. Le lien officiel ouvre un autre onglet.</p><p><a class="btn" href="./" target="_blank" rel="noopener noreferrer">Ouvrir la version officielle</a></p></div><div class="proto-grid">'+
     protoTile('guide','home','Guide du télescope','Installation et StarSense')+
     protoTile('memo','home','Aide-mémoire','Procédures et astuces')+
     protoTile('reglages','home','Réglages','Affichage, oculaires, lieu et diagnostic')+'</div>';
