@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="apple-touch-icon" sizes="152x152" href="icon-152.png">
 <link rel="icon" type="image/png" href="icon-180.png">
-<title>Compagnon de télescope — Prototype 3.0.19</title>
+<title>Compagnon de télescope — Prototype 3.0.20</title>
 <style>
 /* Disposition : en-tete, zone de contenu defilante, barre d'onglets en bas.
    Deux mondes visuels choisis par l'utilisateur : jour (clair) et nuit (rouge sombre). */
@@ -889,7 +889,7 @@ body[data-mode="nuit"] .diag-list .okc,body[data-mode="nuit"] .diag-list .koc{co
 <header class="top">
   <div class="brand">
     <h1 id="proto-title">Compagnon de télescope</h1>
-    <p><span class="brand-project">Compagnon de télescope</span> · Prototype 3.0.19 · NexStar 8SE et StarSense</p>
+    <p><span class="brand-project">Compagnon de télescope</span> · Prototype 3.0.20 · NexStar 8SE et StarSense</p>
   </div>
   <button type="button" class="btn small" id="proto-back" data-act="proto-back" style="margin:0;display:none">← Retour</button>
   <button type="button" class="btn small" id="mode-btn" data-act="toggle-mode" style="margin:0">Mode nuit</button>
@@ -1312,7 +1312,7 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
 /* Compagnon de telescope - application. Syntaxe ES5 uniquement (Safari iOS 12). */
 (function () {
   'use strict';
-  var VERSION = '3.0.19-prototype';
+  var VERSION = '3.0.20-prototype';
   // L'ancien WebKit de l'iPad Air ne doit pas redessiner la carte pendant un pincement.
   var legacyIPad=(function(){var ua=navigator.userAgent||'',m=/CPU(?: iPhone)? OS (\d+)_/.exec(ua);return (/iPad/.test(ua)&&!!m&&Number(m[1])<=12)||!!(window.location&&/(?:[?&])compat=1(?:&|$)/.test(window.location.search||''));})();
   var FOCALE = 2032; /* NexStar 8SE, en mm */
@@ -1332,6 +1332,81 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
     try { window.localStorage.setItem('ciel.prototype3.' + k, JSON.stringify(v)); } catch (e) { storageOk = false; }
   }
 
+  /* Carnet d'essai : ancienne clé intacte; ajouts et retraits indépendants par opération.
+     Une écriture n'écrase jamais le carnet d'un autre onglet. */
+  var LOG_BASE='ciel.prototype3.log', LOG_OP='ciel.prototype3.logop.';
+  var logFault='', logBaseHadData=false;
+  function logEntry(e) {
+    if (!e || typeof e.t!=='number' || !isFinite(e.t) || !isFinite(+new Date(e.t)) ||
+        typeof e.id!=='string' || !e.id ||
+        (e.other!=null&&typeof e.other!=='string') || (e.note!=null&&typeof e.note!=='string') ||
+        (e.eye!=null&&typeof e.eye!=='string')) { throw Error('Observation invalide'); }
+    return {t:e.t,id:e.id,other:e.other||'',note:e.note||'',eye:e.eye||''};
+  }
+  function logIdentity(e) { return JSON.stringify(logEntry(e)); }
+  function logIdentify(e,key) {
+    Object.defineProperty(e,'_key',{value:key,enumerable:false});
+    Object.defineProperty(e,'_aliases',{value:[key],enumerable:false});
+    return e;
+  }
+  function logRead() {
+    var ls=window.localStorage,raw=ls.getItem(LOG_BASE),base=raw===null?[]:JSON.parse(raw);
+    if (!Array.isArray(base) || (raw===null&&logBaseHadData)) { throw Error('Carnet initial indisponible'); }
+    var entries=[], deleted=Object.create(null), counts=Object.create(null), groups=Object.create(null), keys=[],i,j,k,e,op,identity;
+    for(i=0;i<base.length;i++){
+      e=logEntry(base[i]);identity=logIdentity(e);
+      counts[identity]=(counts[identity]||0)+1;
+      entries.push(logIdentify(e,'b:'+identity+':'+counts[identity]));
+    }
+    if(base.length){logBaseHadData=true;}
+    for(i=0;i<ls.length;i++){k=ls.key(i);if(k&&k.indexOf(LOG_OP)===0){keys.push(k);}}
+    keys.sort();
+    for(i=0;i<keys.length;i++){
+      raw=ls.getItem(keys[i]);if(raw===null){throw Error('Journal changé pendant la lecture');}
+      op=JSON.parse(raw);
+      if(!op||op.v!==1||!Array.isArray(op.add)||!Array.isArray(op.del)){throw Error('Journal invalide');}
+      for(j=0;j<op.del.length;j++){if(typeof op.del[j]!=='string'){throw Error('Retrait invalide');}deleted[op.del[j]]=true;}
+      for(j=0;j<op.add.length;j++){entries.push(logIdentify(logEntry(op.add[j]),'a:'+keys[i]+':'+j));}
+    }
+    var result=[];
+    for(i=0;i<entries.length;i++){
+      e=entries[i];if(deleted[e._key]){continue;}
+      identity=logIdentity(e);
+      // Les doublons historiques restent intacts; deux imports simultanés d'une même entrée sont regroupés.
+      if(e._key.indexOf('a:')===0&&groups[identity]){groups[identity]._aliases.push(e._key);}
+      else{result.push(e);if(!groups[identity]){groups[identity]=e;}}
+    }
+    result.sort(function(a,b){return b.t-a.t||(a._key<b._key?-1:a._key>b._key?1:0);});
+    return result;
+  }
+  function logRefresh() {
+    try { S.log=logRead(); return true; }
+    catch(e){ logFault='Carnet illisible ou stockage inaccessible. Les données existantes ne sont pas écrasées.'; return false; }
+  }
+  function logWrite(add,del) {
+    if(!logRefresh()){return false;}
+    var ls,key,raw,i;
+    try{
+      ls=window.localStorage;
+      for(i=0;i<add.length;i++){add[i]=logEntry(add[i]);}
+      raw=JSON.stringify({v:1,add:add,del:del});
+      do {key=LOG_OP+Date.now()+'.'+Math.random().toString(36).slice(2)+Math.random().toString(36).slice(2);}
+      while(ls.getItem(key)!==null);
+      ls.setItem(key,raw);
+      if(ls.getItem(key)!==raw){throw Error('Écriture non confirmée');}
+      if(!logRefresh()){return false;}
+      logFault='';return true;
+    }catch(e){logFault='Enregistrement non confirmé. Garde ton brouillon ou ta copie de sécurité.';return false;}
+  }
+  function logImportEntries(txt) {
+    var lines=String(txt).split(/\r?\n/),i,m,arr,out=[];
+    for(i=lines.length-1;i>=0;i--){m=lines[i].match(/^CIEL-CARNET[ \t]+(\[.*\])[ \t]*$/);if(m){break;}}
+    if(!m){throw Error('Copie non reconnue : colle le bloc complet CIEL-CARNET.');}
+    try{arr=JSON.parse(m[1]);if(!Array.isArray(arr)){throw Error('format');}for(i=0;i<arr.length;i++){out.push(logEntry(arr[i]));}}
+    catch(e){throw Error('Copie illisible ou observation invalide : aucune modification.');}
+    return out;
+  }
+
   /* ---------- Etat ---------- */
   var S = {
     view: sget('view', 'soir'),
@@ -1342,12 +1417,14 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
     site: sget('site', { lat: 45.4765, lon: -75.7013 }),
     guide: sget('guide', { part: 0, step: [0, 0] }),
     memo: 'procedures',
-    log: sget('log', []),
+    log: [],
     map: { zoom: 1, px: 0, py: 0, lines: true, names: true, sel: null },
     logDraft: null,
+    logImportDraft: '',
     confirmDel: null,
     diag: null
   };
+  logRefresh();
   var VIEWS = [['soir', 'Ce soir'], ['carte', 'Carte'], ['lune', 'Lune'], ['pointer', 'Pointer'], ['guide', 'Guide'], ['memo', 'Aide-mémoire'], ['carnet', 'Carnet'], ['reglages', 'Réglages'], ['menu','Menu']];
   var protoSection='home', protoStack=[], protoTabScroll={};
   var protoReading=sget('reading','normal'), protoReadingOpen=false;
@@ -3121,16 +3198,9 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
     return null;
   }
   function saveSight(it,t) {
-    var raw,list;
-      raw = window.localStorage.getItem('ciel.prototype3.log');
-      list = raw === null ? [] : JSON.parse(raw);
-      if (!Array.isArray(list) || (raw === null && S.log.length)) { throw Error('log'); }
-      if (!skyRecent(list,it,t)) {
-        list.unshift({t:t,id:it.id,other:it.id === 'autre' ? it.name : '',note:'',eye:''});
-        window.localStorage.setItem('ciel.prototype3.log',JSON.stringify(list));
-      }
-      S.log = list; mem.log = list;
-    return skyRecent(list,it,t);
+    if(!logRefresh()){throw Error('Carnet indisponible');}
+    if(!skyRecent(S.log,it,t)&&!logWrite([{t:t,id:it.id,other:it.id==='autre'?it.name:'',note:'',eye:''}],[])){throw Error('Enregistrement non confirmé');}
+    return skyRecent(S.log,it,t);
   }
   function skySave() {
     if (S.view !== 'carte') { return; }
@@ -3790,6 +3860,7 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
     return id;
   }
   function exportText() {
+    logRefresh();
     var out = 'Carnet d\'observation\n';
     for (var i = 0; i < S.log.length; i++) {
       var e = S.log[i];
@@ -3824,24 +3895,25 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
         var dt = new Date(e.t);
         h += '<div class="logrow"><div class="lg-main"><strong>' + esc(e.id === 'autre' ? e.other : targetName(e.id)) + '</strong><span class="lg-date">' + esc(fDateHeure(dt) + ' ' + dt.getFullYear()) + (e.eye ? ' · ' + esc(e.eye) : '') + '</span>';
         if (e.note) { h += '<p>' + esc(e.note) + '</p>'; }
-        h += '</div><button type="button" class="btn small ' + (S.confirmDel === e.t ? 'danger' : 'ghost') + '" data-act="logdel" data-t="' + e.t + '">' + (S.confirmDel === e.t ? 'Confirmer' : 'Supprimer') + '</button></div>';
+        h += '</div><button type="button" class="btn small ' + (S.confirmDel === e._key ? 'danger' : 'ghost') + '" data-act="logdel" data-logkey="' + esc(e._key) + '">' + (S.confirmDel === e._key ? 'Confirmer' : 'Supprimer') + '</button></div>';
       }
-      h += '</div><h2>Copie de sécurité</h2><p class="small">Ton carnet est enregistré seulement dans cet iPad. Pour en garder une copie, sélectionne le texte ci-dessous et copie-le, ou envoie-le-toi par courriel.</p>';
+      h += '</div><h2>Copie de sécurité</h2><p class="small">Ton carnet d’essai est enregistré sur cet appareil. Pour en garder une copie, sélectionne le texte ci-dessous et copie-le, ou envoie-le-toi par courriel. Les versions antérieures à 3.0.20 ne lisent pas les nouveaux ajouts : fais une copie avant de revenir en arrière.</p>';
       h += '<textarea id="log-export" class="export" rows="8" readonly>' + esc(exportText()) + '</textarea>';
       h += '<div class="row-btn"><a class="btn ghost" href="mailto:?subject=' + encodeURIComponent('Carnet d\'observation') + '&amp;body=' + encodeURIComponent(exportText()) + '">Envoyer par courriel</a></div>';
     }
     h += '<h2>Restaurer une copie</h2><p class="small">Colle ici la copie de sécurité complète (le bloc qui commence par CIEL-CARNET), puis touche Restaurer. Les observations déjà présentes ne sont pas doublées, rien n\'est effacé.</p>';
-    h += '<textarea id="log-import" class="export" rows="6" placeholder="Colle ta copie ici"></textarea>';
+    h += '<textarea id="log-import" class="export" rows="6" placeholder="Colle ta copie ici">'+esc(S.logImportDraft||'')+'</textarea>';
     h += '<div class="row-btn"><button type="button" class="btn primary" data-act="logimport">Restaurer</button></div>';
     if (S.importMsg) { h += '<p class="note">' + esc(S.importMsg) + '</p>'; }
     if (!storageOk) { h += '<p class="banner">L\'enregistrement n\'est pas disponible dans ce navigateur : le carnet sera perdu à la fermeture de la page.</p>'; }
     return h;
   }
-  function carnetWarning(){return storageOk?'':'<p class="banner" role="alert">Le stockage de cet appareil a échoué. Ne ferme pas la page avant de copier ton carnet.</p>';}
+  function carnetWarning(){return logFault?'<p class="banner" role="alert">'+esc(logFault)+'</p>':storageOk?'':'<p class="banner" role="alert">Le stockage de cet appareil a échoué. Ne ferme pas la page avant de copier ton carnet.</p>';}
   function renderCarnet(){
+    logRefresh();
     var h=renderCarnetLegacy(), records=h.indexOf('<h2>Mes observations'), backup=h.indexOf('<h2>Copie de sécurité');
     if(protoSection==='new'){return carnetWarning()+h.slice(0,records);}
-    if(protoSection==='backup'){return h.slice(backup);}
+    if(protoSection==='backup'){return carnetWarning()+h.slice(backup);}
     return carnetWarning()+'<div class="proto-grid">'+protoTile('carnet','new','Nouvelle observation','Inscrire une cible réellement observée',true)+
     protoTile('carnet','backup','Copie de sécurité et restauration','Carnet d’essai seulement')+'</div>'+h.slice(records,backup);
   }
@@ -4712,7 +4784,7 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
     panel.innerHTML=h+'<button type="button" class="btn small" data-act="proto-reading">Fermer ce menu</button>';
   }
   function protoMenu(){
-    return '<div class="card"><h2>Version d’essai 3.0.19</h2><p>Ton application officielle et ton vrai carnet ne sont pas modifiés. Les observations et réglages de cette maquette sont séparés. Le lien officiel ouvre un autre onglet.</p><p><a class="btn" href="./" target="_blank" rel="noopener noreferrer">Ouvrir la version officielle</a></p></div><div class="proto-grid">'+
+    return '<div class="card"><h2>Version d’essai 3.0.20</h2><p>Ton application officielle et ton vrai carnet ne sont pas modifiés. Les observations et réglages de cette maquette sont séparés. Le lien officiel ouvre un autre onglet.</p><p><a class="btn" href="./" target="_blank" rel="noopener noreferrer">Ouvrir la version officielle</a></p></div><div class="proto-grid">'+
     protoTile('guide','home','Guide du télescope','Installation et StarSense')+
     protoTile('memo','home','Aide-mémoire','Procédures et astuces')+
     protoTile('reglages','home','Réglages','Affichage, oculaires, lieu et diagnostic')+'</div>';
@@ -4996,44 +5068,34 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
     }
     if (a === 'memo') { S.memo = el.getAttribute('data-k'); render(); $('main').scrollTop = 0; return; }
     if (a === 'logsave') {
-      readDraft();
-      d = S.logDraft;
-      if (!d.id || (d.id === 'autre' && !d.other)) { S.logMsg = 'Choisis une cible avant d\'enregistrer.'; render(); return; }
-      S.log.unshift({ t: Date.now(), id: d.id, other: d.other, note: d.note, eye: d.eye });
-      sset('log', S.log);
-      S.logDraft = null; S.logMsg = storageOk ? 'Observation enregistrée.' : 'Observation notée, mais ce navigateur ne peut pas la conserver.';
-      cache.key = null; render(); return;
+      readDraft(); d = S.logDraft;
+      if (!d.id || (d.id === 'autre' && !d.other)) { S.logMsg = 'Choisis une cible avant d’enregistrer.'; render(); return; }
+      if(!logWrite([{t:Date.now(),id:d.id,other:d.other,note:d.note,eye:d.eye}],[])){
+        S.logMsg='Observation non confirmée. Ton brouillon reste ici; copie-le avant de quitter.';render();return;
+      }
+      S.logDraft=null;S.logMsg='Observation enregistrée.';cache.key=null;render();return;
     }
     if (a === 'logimport') {
       readDraft();
-      var txt = $('log-import') ? $('log-import').value : '';
-      var m = txt.match(/CIEL-CARNET\s+(\[.*\])/);
-      if (!m) { S.importMsg = 'Copie non reconnue : colle le bloc complet qui commence par CIEL-CARNET.'; render(); return; }
-      var arr;
-      try { arr = JSON.parse(m[1]); } catch (e) { S.importMsg = 'Copie illisible : le bloc semble incomplet.'; render(); return; }
-      if (!arr || typeof arr.length !== 'number') { S.importMsg = 'Copie illisible : aucune observation trouvée.'; render(); return; }
-      var seen = {};
-      for (var i2 = 0; i2 < S.log.length; i2++) { seen[S.log[i2].t + '|' + S.log[i2].id] = 1; }
-      var added = 0;
-      for (var j2 = 0; j2 < arr.length; j2++) {
-        var e2 = arr[j2];
-        if (!e2 || typeof e2.t !== 'number' || !e2.id) { continue; }
-        if (seen[e2.t + '|' + e2.id]) { continue; }
-        S.log.push({ t: e2.t, id: String(e2.id), other: String(e2.other || ''), note: String(e2.note || ''), eye: String(e2.eye || '') });
-        seen[e2.t + '|' + e2.id] = 1; added++;
-      }
-      S.log.sort(function (x, y) { return y.t - x.t; });
-      sset('log', S.log);
-      S.importMsg = !storageOk ? 'Copie chargée en mémoire, mais sauvegarde non confirmée. Garde la page ouverte et copie le carnet.' : added ? ('Restauré : ' + added + ' observation(s) ajoutée(s), aucun doublon.') : 'Rien à ajouter : tout était déjà dans ton carnet.';
-      cache.key = null; render(); return;
+      S.logImportDraft=$('log-import')?$('log-import').value:'';
+      var arr,seen=Object.create(null),added=[],i2,ident;
+      try{arr=logImportEntries(S.logImportDraft);}catch(e){S.importMsg=e.message;render();return;}
+      if(!logRefresh()){S.importMsg='Restauration bloquée : carnet non lisible. Ta copie reste ici.';render();return;}
+      for(i2=0;i2<S.log.length;i2++){seen[logIdentity(S.log[i2])]=true;}
+      for(i2=0;i2<arr.length;i2++){ident=logIdentity(arr[i2]);if(!seen[ident]){added.push(arr[i2]);seen[ident]=true;}}
+      if(added.length&&!logWrite(added,[])){S.importMsg='Restauration non confirmée. Ta copie reste ici.';render();return;}
+      S.logImportDraft='';S.importMsg=added.length?'Restauré : '+added.length+' observation(s) ajoutée(s), aucun doublon.':'Rien à ajouter : tout était déjà dans ton carnet.';
+      cache.key=null;render();return;
     }
     if (a === 'logdel') {
-      var t = parseInt(el.getAttribute('data-t'), 10);
+      var key=el.getAttribute('data-logkey'),target=null;
       readDraft();
-      if (S.confirmDel !== t) { S.confirmDel = t; render(); return; }
-      var keep = [];
-      for (var i = 0; i < S.log.length; i++) { if (S.log[i].t !== t) { keep.push(S.log[i]); } }
-      S.log = keep; sset('log', S.log); S.confirmDel = null; render(); return;
+      if(!logRefresh()){render();return;}
+      for(var li=0;li<S.log.length;li++){if(S.log[li]._key===key){target=S.log[li];break;}}
+      if(!target){S.confirmDel=null;render();return;}
+      if(S.confirmDel!==key){S.confirmDel=key;render();return;}
+      if(logWrite([],target._aliases.slice())){S.confirmDel=null;cache.key=null;}
+      render();return;
     }
     if (a === 'eyesave') {
       S.eyes = [parseFloat($('eye-0').value) || 0, parseFloat($('eye-1').value) || 0];
@@ -5116,6 +5178,12 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
         el = el.parentNode;
       }
     }, false);
+    window.addEventListener('storage', function(e){
+      if(e.key===null||e.key===LOG_BASE||(e.key&&e.key.indexOf(LOG_OP)===0)){
+        logRefresh();cache.key=null;
+        if(S.view==='carnet'&&protoSection==='home'){render();}
+      }
+    },false);
     window.addEventListener('resize', protoResize, false);
     window.addEventListener('deviceorientation', function (e) { onOrient(e, false); }, false);
     window.addEventListener('deviceorientationabsolute', function (e) { onOrient(e, true); }, false);
