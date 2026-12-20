@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="apple-touch-icon" sizes="152x152" href="icon-152.png">
 <link rel="icon" type="image/png" href="icon-180.png">
-<title>Compagnon de télescope — Prototype 3.0.17</title>
+<title>Compagnon de télescope — Prototype 3.0.18</title>
 <style>
 /* Disposition : en-tete, zone de contenu defilante, barre d'onglets en bas.
    Deux mondes visuels choisis par l'utilisateur : jour (clair) et nuit (rouge sombre). */
@@ -842,7 +842,7 @@ body[data-tactile] header.top .brand{min-width:100px}
   body[data-tactile] header.top .brand{order:-2}
   body[data-tactile] header.top #proto-back{margin:2px auto 2px 0!important;font-size:14px;white-space:normal}
 }
-/* 3.0.17 — barre lunaire hors de la zone de défilement, compatible Safari 12. */
+/* 3.0.18 — barre lunaire hors de la zone de défilement, compatible Safari 12. */
 #luna-dock{display:none;-webkit-flex:0 0 auto;flex:0 0 auto;background:var(--surface);
   border-bottom:1px solid var(--line);position:relative;z-index:5;padding:2px 6px}
 #luna-dock[data-open="yes"]{display:block}
@@ -889,7 +889,7 @@ body[data-mode="nuit"] .diag-list .okc,body[data-mode="nuit"] .diag-list .koc{co
 <header class="top">
   <div class="brand">
     <h1 id="proto-title">Compagnon de télescope</h1>
-    <p><span class="brand-project">Compagnon de télescope</span> · Prototype 3.0.17 · NexStar 8SE et StarSense</p>
+    <p><span class="brand-project">Compagnon de télescope</span> · Prototype 3.0.18 · NexStar 8SE et StarSense</p>
   </div>
   <button type="button" class="btn small" id="proto-back" data-act="proto-back" style="margin:0;display:none">← Retour</button>
   <button type="button" class="btn small" id="mode-btn" data-act="toggle-mode" style="margin:0">Mode nuit</button>
@@ -1280,7 +1280,7 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
 /* Compagnon de telescope - application. Syntaxe ES5 uniquement (Safari iOS 12). */
 (function () {
   'use strict';
-  var VERSION = '3.0.17-prototype';
+  var VERSION = '3.0.18-prototype';
   // L'ancien WebKit de l'iPad Air ne doit pas redessiner la carte pendant un pincement.
   var legacyIPad=(function(){var ua=navigator.userAgent||'',m=/CPU(?: iPhone)? OS (\d+)_/.exec(ua);return (/iPad/.test(ua)&&!!m&&Number(m[1])<=12)||!!(window.location&&/(?:[?&])compat=1(?:&|$)/.test(window.location.search||''));})();
   var FOCALE = 2032; /* NexStar 8SE, en mm */
@@ -4504,7 +4504,7 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
       h+='<button class="luna-entry" data-act="luna-pick" data-i="'+idx+'"><strong>'+esc(p[0])+(lunarSeen(p)?' · Déjà vu':'')+'</strong><span class="luna-'+st.code+'">'+esc(st.text)+'</span></button>';}
     h+='</div><p class="muted">'+count+' sur '+(luna.filter==='apollo'?APOLLO_PTS.length+' sites. ':LUNA_PTS.length+' formations. ')+(count?'Touche un repère pour lire sa fiche.':'Aucun repère ne correspond à ce filtre.')+' Active Carte entière pour afficher les repères dans l’ombre.</p></details>'+
       '<div class="card"><button class="btn" data-act="show" data-id="Moon">Repérer la Lune sur la carte du ciel</button><h3>À l’oculaire</h3><p>'+esc(eyeAdvice('fort').replace(/\.$/,''))+'.</p>'+
-      '<p>'+(legacyIPad?'Mode iPad ancien : utilise + et − pour agrandir ou réduire et les flèches pour déplacer la carte. Les gestes de la carte sont désactivés. Fais défiler la page normalement. Utilise Maintenant pour recalculer la carte à l’heure actuelle. Le bouton Sortir de l’atlas recharge la page Lune.':'À 1×, glisse sur la Lune pour faire défiler la page. Agrandis avec + ou écarte deux doigts, puis déplace la carte avec un doigt.')+' « Disque entier » rétablit le cadrage initial. Tourne ou inverse la carte pour retrouver l’orientation de ton oculaire.</p></div>'+
+      '<p>'+(legacyIPad?'Mode iPad ancien : utilise + et − pour agrandir ou réduire et les flèches pour explorer la carte dans le sens indiqué. Les gestes de la carte sont désactivés. Fais défiler la page normalement. Utilise Maintenant pour recalculer la carte à l’heure actuelle. Le bouton Sortir de l’atlas recharge la page Lune.':'À 1×, glisse sur la Lune pour faire défiler la page. Agrandis avec + ou écarte deux doigts, puis déplace la carte avec un doigt.')+' « Disque entier » rétablit le cadrage initial. Tourne ou inverse la carte pour retrouver l’orientation de ton oculaire.</p></div>'+
       '<div class="card"><h3>À savoir</h3><p>Le vert décrit l’éclairage du centre du repère, pas la météo. Règle indicative : pour un cratère ou un autre relief, Soleil local de 3° à 25°; pour une mer, au moins 5°. Le centre doit être suffisamment éloigné du bord (distance angulaire au centre du disque inférieure à environ 73°). Les rayons clairs des cratères peuvent être mieux visibles à la pleine Lune.</p>'+
       '<p>La phase est calculée pour l’heure et le lieu choisis. Pas de simulation des ombres du relief; le zoom agrandit la carte, sans créer de détail supplémentaire.</p>'+
       '<p class="muted">Carte : NASA / LRO / CGI Moon Kit. Coordonnées et dimensions : UAI / USGS. Fiches : conseils d’observation.  Ne pointe jamais le télescope vers le Soleil.</p></div></div></div>';
@@ -4574,8 +4574,9 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
     }
     if(a==='luna-pan'){
       var dir=el.getAttribute('data-dir'), map=$('luna-canvas'), step=(map?map.width:560)/6;
-      if(dir==='left'){luna.dx-=step;}else if(dir==='right'){luna.dx+=step;}
-      else if(dir==='up'){luna.dy-=step;}else if(dir==='down'){luna.dy+=step;}
+      // Les flèches déplacent le champ exploré, et non le disque sous ce champ.
+      if(dir==='left'){luna.dx+=step;}else if(dir==='right'){luna.dx-=step;}
+      else if(dir==='up'){luna.dy+=step;}else if(dir==='down'){luna.dy-=step;}
       lunarClamp();drawLuna();return;
     }
     if(a==='luna-plus'||a==='luna-minus'||a==='luna-fit'){
@@ -4674,7 +4675,7 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
     panel.innerHTML=h+'<button type="button" class="btn small" data-act="proto-reading">Fermer ce menu</button>';
   }
   function protoMenu(){
-    return '<div class="card"><h2>Version d’essai 3.0.17</h2><p>Ton application officielle et ton vrai carnet ne sont pas modifiés. Les observations et réglages de cette maquette sont séparés. Le lien officiel ouvre un autre onglet.</p><p><a class="btn" href="./" target="_blank" rel="noopener noreferrer">Ouvrir la version officielle</a></p></div><div class="proto-grid">'+
+    return '<div class="card"><h2>Version d’essai 3.0.18</h2><p>Ton application officielle et ton vrai carnet ne sont pas modifiés. Les observations et réglages de cette maquette sont séparés. Le lien officiel ouvre un autre onglet.</p><p><a class="btn" href="./" target="_blank" rel="noopener noreferrer">Ouvrir la version officielle</a></p></div><div class="proto-grid">'+
     protoTile('guide','home','Guide du télescope','Installation et StarSense')+
     protoTile('memo','home','Aide-mémoire','Procédures et astuces')+
     protoTile('reglages','home','Réglages','Affichage, oculaires, lieu et diagnostic')+'</div>';
