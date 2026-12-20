@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="apple-touch-icon" sizes="152x152" href="icon-152.png">
 <link rel="icon" type="image/png" href="icon-180.png">
-<title>Compagnon de télescope — Prototype 3.0.20</title>
+<title>Compagnon de télescope — Prototype 3.0.21</title>
 <style>
 /* Disposition : en-tete, zone de contenu defilante, barre d'onglets en bas.
    Deux mondes visuels choisis par l'utilisateur : jour (clair) et nuit (rouge sombre). */
@@ -883,13 +883,24 @@ body[data-luna-simple="yes"] .luna-exit-native{display:inline-block;text-decorat
 .diag-list .neutral{color:var(--muted)}
 .diag-list .okc{color:var(--good)}.diag-list .koc{color:var(--hard)}
 body[data-mode="nuit"] .diag-list .okc,body[data-mode="nuit"] .diag-list .koc{color:var(--accent-ink)}
+/* 3.0.21 — carte adaptée à la hauteur réellement disponible. */
+body:not([data-sky="full"]) .v-carte .map-wrap>.map-box{flex:0 0 auto;min-height:165px}
+body:not([data-sky="full"]) .v-carte .map-wrap>.map-legend{flex:0 0 auto}
+body[data-tactile]:not([data-sky="full"]) .v-carte .map-wrap>.map-legend{
+  -webkit-order:-1;order:-1;margin:0 0 8px;padding:4px 6px;
+  line-height:1.35;background:var(--surface);border-radius:6px
+}
+body[data-tactile]:not([data-sky="full"]) .v-carte .map-wrap>.map-box{margin-left:10px;margin-right:10px}
+@media(max-height:650px){body:not([data-sky="full"]) .v-carte .map-wrap>.map-legend{-webkit-order:-1;order:-1;margin:0 0 8px}}
+
+body[data-luna-legacy="yes"]:not([data-sky="full"]) .v-carte{-webkit-overflow-scrolling:auto}
 </style>
 </head>
 <body data-mode="jour">
 <header class="top">
   <div class="brand">
     <h1 id="proto-title">Compagnon de télescope</h1>
-    <p><span class="brand-project">Compagnon de télescope</span> · Prototype 3.0.20 · NexStar 8SE et StarSense</p>
+    <p><span class="brand-project">Compagnon de télescope</span> · Prototype 3.0.21 · NexStar 8SE et StarSense</p>
   </div>
   <button type="button" class="btn small" id="proto-back" data-act="proto-back" style="margin:0;display:none">← Retour</button>
   <button type="button" class="btn small" id="mode-btn" data-act="toggle-mode" style="margin:0">Mode nuit</button>
@@ -1312,7 +1323,7 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
 /* Compagnon de telescope - application. Syntaxe ES5 uniquement (Safari iOS 12). */
 (function () {
   'use strict';
-  var VERSION = '3.0.20-prototype';
+  var VERSION = '3.0.21-prototype';
   // L'ancien WebKit de l'iPad Air ne doit pas redessiner la carte pendant un pincement.
   var legacyIPad=(function(){var ua=navigator.userAgent||'',m=/CPU(?: iPhone)? OS (\d+)_/.exec(ua);return (/iPad/.test(ua)&&!!m&&Number(m[1])<=12)||!!(window.location&&/(?:[?&])compat=1(?:&|$)/.test(window.location.search||''));})();
   var FOCALE = 2032; /* NexStar 8SE, en mm */
@@ -2945,18 +2956,39 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
     var a = az * Math.PI / 180;
     return [cw / 2 + S.map.px - r * Math.sin(a), chh / 2 + S.map.py - r * Math.cos(a)];
   }
+  function fitSkyBox(box) {
+    if(mapFull){return;}
+    var main=$('main'),legend=$('sky-legend');
+    if(!main||!legend||!main.clientHeight){return;}
+    var b=box.getBoundingClientRect(),m=main.getBoundingClientRect(),l=legend.getBoundingClientRect();
+    var occupied=b.top-m.top+main.scrollTop;
+    var padding=parseFloat(window.getComputedStyle(main).paddingBottom)||0;
+    var after=0;
+    if(l.top>=b.top){
+      var style=window.getComputedStyle(legend);
+      after=legend.offsetHeight+(parseFloat(style.marginTop)||0)+(parseFloat(style.marginBottom)||0);
+    }
+    var viewport=window.innerHeight||document.documentElement.clientHeight||main.clientHeight;
+    var preferred=Math.max(165,Math.round(viewport*(viewport<=520?0.48:0.54)));
+    var available=Math.floor(main.clientHeight-occupied-padding-after-4);
+    box.style.height=Math.max(165,Math.min(preferred,available))+'px';
+  }
   function sizeCanvas() {
     if (!cv) { return; }
     var box = cv.parentNode;
+    fitSkyBox(box);
     if (!box.clientWidth || !box.clientHeight) { return; }
+    var nextDpr=Math.min(window.devicePixelRatio||1,2);
+    if(cw===box.clientWidth&&chh===box.clientHeight&&dpr===nextDpr&&cv.style.width===cw+'px'&&cv.style.height===chh+'px'){return false;}
     var radius = Math.max(1, Math.min(box.clientWidth,box.clientHeight)/2 - 26);
     var scale = radius / (S.map.radius || radius);
     S.map.radius = radius;
     S.map.px *= scale; S.map.py *= scale;
     cw = box.clientWidth; chh = box.clientHeight;
-    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    dpr = nextDpr;
     cv.width = Math.round(cw * dpr); cv.height = Math.round(chh * dpr);
     cv.style.width = cw + 'px'; cv.style.height = chh + 'px';
+    return true;
   }
   function drawMap() {
     var zoomLabel=$('sky-zoom-value');if(zoomLabel){zoomLabel.textContent=num(S.map.zoom,1)+'×';}
@@ -3257,7 +3289,7 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
     var reveal=$('sky-details-button'),center=$('sky-center-button');
     if(reveal){reveal.hidden=!it||mapFull;}
     if(center){center.hidden=!it;}
-    if(mapFull&&cv){sizeCanvas();drawMap();}
+    if(cv){var resized=sizeCanvas();if(mapFull||resized){drawMap();}}
   }
   function renderCarte() {
     var h = mapFull ? '' : planReturnButton() + timeBar();
@@ -3279,7 +3311,7 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
     h += '<button type="button" class="btn small' + (S.map.names ? ' on' : '') + '" data-act="names">Noms</button>';
     }
     h += '</div>';
-    h += '<p class="map-legend"><span class="lg lg-o"></span>amas, nébuleuse ou galaxie <span class="lg lg-d"></span>étoile double <span class="lg lg-p"></span>planète. Sélectionne un astre pour afficher sa fiche sans déplacer la carte. Utilise +, −, deux doigts ou la molette de la souris pour agrandir. En vue « Ciel entier », le centre est le point au-dessus de ta tête, le bord est l\'horizon.</p>';
+    h += '<p class="map-legend" id="sky-legend"><span class="lg lg-o"></span>amas, nébuleuse ou galaxie <span class="lg lg-d"></span>étoile double <span class="lg lg-p"></span>planète. Sélectionne un astre pour afficher sa fiche sans déplacer la carte. Utilise +, −, deux doigts ou la molette de la souris pour agrandir. En vue « Ciel entier », le centre est le point au-dessus de ta tête, le bord est l\'horizon.</p>';
     h += '<div class="map-info" id="map-info"></div></div>';
     return h;
   }
@@ -4784,7 +4816,7 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
     panel.innerHTML=h+'<button type="button" class="btn small" data-act="proto-reading">Fermer ce menu</button>';
   }
   function protoMenu(){
-    return '<div class="card"><h2>Version d’essai 3.0.20</h2><p>Ton application officielle et ton vrai carnet ne sont pas modifiés. Les observations et réglages de cette maquette sont séparés. Le lien officiel ouvre un autre onglet.</p><p><a class="btn" href="./" target="_blank" rel="noopener noreferrer">Ouvrir la version officielle</a></p></div><div class="proto-grid">'+
+    return '<div class="card"><h2>Version d’essai 3.0.21</h2><p>Ton application officielle et ton vrai carnet ne sont pas modifiés. Les observations et réglages de cette maquette sont séparés. Le lien officiel ouvre un autre onglet.</p><p><a class="btn" href="./" target="_blank" rel="noopener noreferrer">Ouvrir la version officielle</a></p></div><div class="proto-grid">'+
     protoTile('guide','home','Guide du télescope','Installation et StarSense')+
     protoTile('memo','home','Aide-mémoire','Procédures et astuces')+
     protoTile('reglages','home','Réglages','Affichage, oculaires, lieu et diagnostic')+'</div>';
