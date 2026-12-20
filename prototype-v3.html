@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="apple-touch-icon" sizes="152x152" href="icon-152.png">
 <link rel="icon" type="image/png" href="icon-180.png">
-<title>Compagnon de télescope — Prototype 3.0.14</title>
+<title>Compagnon de télescope — Prototype 3.0.15</title>
 <style>
 /* Disposition : en-tete, zone de contenu defilante, barre d'onglets en bas.
    Deux mondes visuels choisis par l'utilisateur : jour (clair) et nuit (rouge sombre). */
@@ -842,13 +842,18 @@ body[data-tactile] header.top .brand{min-width:100px}
   body[data-tactile] header.top .brand{order:-2}
   body[data-tactile] header.top #proto-back{margin:2px auto 2px 0!important;font-size:14px;white-space:normal}
 }
-.luna-map:not(.luna-screen) .luna-primary{
-  position:-webkit-sticky;position:sticky;top:0;z-index:3;background:var(--surface);
-  box-shadow:0 2px 0 var(--line);padding:3px 0;margin-bottom:10px
-}
-.luna-map:not(.luna-screen) .luna-primary .btn{margin:3px 4px;padding:6px 10px}
+/* 3.0.15 — barre lunaire hors de la zone de défilement, compatible Safari 12. */
+#luna-dock{display:none;-webkit-flex:0 0 auto;flex:0 0 auto;background:var(--surface);
+  border-bottom:1px solid var(--line);position:relative;z-index:5;padding:2px 6px}
+#luna-dock[data-open="yes"]{display:block}
+#luna-dock .luna-primary{position:static;margin:0;padding:0;justify-content:center}
+#luna-dock .luna-primary .btn{margin:3px 4px;padding:6px 10px}
+body[data-luna-dock="yes"] header.top,body[data-luna-dock="yes"] nav.tabs{position:relative;z-index:6}
+body[data-luna-dock="yes"] .main{position:relative;z-index:0}
+body[data-luna-dock="yes"][data-tactile] .main{-webkit-overflow-scrolling:auto}
+@media(max-height:520px){#luna-dock .btn.small{padding:4px 6px;margin:2px;min-height:40px}}
 .luna-primary #luna-zoom-value{padding:0 5px;min-width:3.2em}
-.luna-map:not(.luna-screen) #luna-stage{scroll-margin-top:72px}
+
 .luna-map:not(.luna-screen) #luna-canvas{max-width:100%}
 .luna-zoom-group{display:inline-flex;align-items:center;flex-shrink:0}
 .luna-screen{overflow-y:auto;-webkit-overflow-scrolling:touch}
@@ -866,7 +871,7 @@ body[data-mode="nuit"] .diag-list .okc,body[data-mode="nuit"] .diag-list .koc{co
 <header class="top">
   <div class="brand">
     <h1 id="proto-title">Compagnon de télescope</h1>
-    <p><span class="brand-project">Compagnon de télescope</span> · Prototype 3.0.14 · NexStar 8SE et StarSense</p>
+    <p><span class="brand-project">Compagnon de télescope</span> · Prototype 3.0.15 · NexStar 8SE et StarSense</p>
   </div>
   <button type="button" class="btn small" id="proto-back" data-act="proto-back" style="margin:0;display:none">← Retour</button>
   <button type="button" class="btn small" id="mode-btn" data-act="toggle-mode" style="margin:0">Mode nuit</button>
@@ -874,6 +879,7 @@ body[data-mode="nuit"] .diag-list .okc,body[data-mode="nuit"] .diag-list .koc{co
   <button type="button" class="btn small reading-exit" data-act="proto-size" data-size="normal" aria-label="Quitter la loupe et revenir à 100 %">Quitter la loupe</button>
 </header>
 <div id="proto-reading-panel" class="proto-reading-panel" hidden></div>
+<div id="luna-dock" role="group" aria-label="Commandes de la carte lunaire"></div>
 <main class="main" id="main"><p class="empty">Chargement du ciel…</p></main>
 <nav class="tabs" id="tabs" aria-label="Sections"></nav>
 <noscript><p style="padding:20px">Cette page a besoin de JavaScript. Active-le dans les réglages de Safari.</p></noscript>
@@ -1256,7 +1262,7 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
 /* Compagnon de telescope - application. Syntaxe ES5 uniquement (Safari iOS 12). */
 (function () {
   'use strict';
-  var VERSION = '3.0.14-prototype';
+  var VERSION = '3.0.15-prototype';
   var FOCALE = 2032; /* NexStar 8SE, en mm */
   var CHAMP_APPARENT = 50; /* degres, valeur typique d'un oculaire Plossl */
 
@@ -4106,7 +4112,7 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
     else if(a==='map'&&!q.paused&&q.stage===1){
       i=q.ids[q.done.length];if(i!==Number(el.getAttribute('data-i'))){return;}
       lunarVisitStart('tour');S.time=q.demo||t<q.from?new Date(q.mid):null;S.autoNight=false;luna.full=false;luna.filter='all';luna.names=true;lunarClearDetail();luna.selected=i;
-      render();var panel=$('luna-toolbar');if(panel&&panel.scrollIntoView){panel.scrollIntoView(true);}return;
+      render();var panel=$('luna-stage');if(panel&&panel.scrollIntoView){panel.scrollIntoView(true);}return;
     }else if(q.stage===1&&!q.paused&&(a==='yes'||a==='miss'||a==='skip')){
       i=q.ids[q.done.length];if(i!==Number(el.getAttribute('data-i'))||(q.last&&t-q.last<500)){return;}
       msg=q.demo?'':lunarTourCheck(q,t);if(msg){lunarTourMsg=msg;render();return;}
@@ -4225,7 +4231,8 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
     if(luna.screen){var side=Math.max(100,Math.floor(Math.min(stage.clientWidth,stage.clientHeight)));cv.style.width=side+'px';cv.style.height=side+'px';}
     else{
       var main=$('main'), tools=$('luna-toolbar'), available=main&&main.clientHeight;
-      var height=tools&&tools.offsetHeight||60;
+      var dock=$('luna-dock');
+      var height=dock&&tools&&tools.parentNode===dock?0:tools&&tools.offsetHeight||60;
       var size=Math.min(540,stage.clientWidth||540,Math.max(230,(available||700)-height-24));
       cv.style.width=size+'px';cv.style.height='auto';
     }
@@ -4524,9 +4531,8 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
       drawLuna();
       if(!luna.screen&&cv&&cv.getBoundingClientRect&&$('luna-toolbar')){
         var main=$('main'), box=main.getBoundingClientRect(), image=cv.getBoundingClientRect();
-        var bar=$('luna-toolbar').getBoundingClientRect();
-        if(image.top<bar.bottom||image.bottom>box.bottom){
-          main.scrollTop+=image.top-box.top-bar.height-6;
+        if(image.top<box.top||image.bottom>box.bottom){
+          main.scrollTop+=image.top-box.top-6;
         }
       }
       return;
@@ -4615,7 +4621,7 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
     panel.innerHTML=h+'<button type="button" class="btn small" data-act="proto-reading">Fermer ce menu</button>';
   }
   function protoMenu(){
-    return '<div class="card"><h2>Version d’essai 3.0.14</h2><p>Ton application officielle et ton vrai carnet ne sont pas modifiés. Les observations et réglages de cette maquette sont séparés. Le lien officiel ouvre un autre onglet.</p><p><a class="btn" href="./" target="_blank" rel="noopener noreferrer">Ouvrir la version officielle</a></p></div><div class="proto-grid">'+
+    return '<div class="card"><h2>Version d’essai 3.0.15</h2><p>Ton application officielle et ton vrai carnet ne sont pas modifiés. Les observations et réglages de cette maquette sont séparés. Le lien officiel ouvre un autre onglet.</p><p><a class="btn" href="./" target="_blank" rel="noopener noreferrer">Ouvrir la version officielle</a></p></div><div class="proto-grid">'+
     protoTile('guide','home','Guide du télescope','Installation et StarSense')+
     protoTile('memo','home','Aide-mémoire','Procédures et astuces')+
     protoTile('reglages','home','Réglages','Affichage, oculaires, lieu et diagnostic')+'</div>';
@@ -4721,7 +4727,15 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
   }
 
   /* ---------- Rendu general ---------- */
+  function syncLunarDock() {
+    var dock=$('luna-dock');if(!dock){return;}
+    var toolbar=$('luna-toolbar'),active=S.view==='lune'&&!luna.screen&&!!toolbar;
+    if(active){dock.appendChild(toolbar);}
+    dock.setAttribute('data-open',active?'yes':'no');
+    document.body.setAttribute('data-luna-dock',active?'yes':'no');
+  }
   function render() {
+    if($('luna-dock')){$('luna-dock').innerHTML='';}
     if(S.view!=='pointer'){ori.failureNotice=false;}
     if ($('tour-calibrate')) { tourCalibrate=$('tour-calibrate').open; }
     stopTap();
@@ -4761,6 +4775,7 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
       h = '<p class="banner">Une erreur est survenue dans cet écran : ' + esc(e && e.message ? e.message : e) + '</p>';
     }
     main.innerHTML = h;
+    syncLunarDock();
     if (S.view === 'soir' && protoSection==='home') { drawHomeSky(); drawHomeMoon(); }
     if (S.view === 'carte') { bindMap(); }
     if (S.view === 'lune') {
