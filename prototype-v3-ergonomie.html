@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="apple-touch-icon" sizes="152x152" href="icon-152.png">
 <link rel="icon" type="image/png" href="icon-180.png">
-<title>Compagnon de télescope — Prototype 3.0.26</title>
+<title>Compagnon de télescope — Prototype 3.0.27</title>
 <style>
 /* Disposition : en-tete, zone de contenu defilante, barre d'onglets en bas.
    Deux mondes visuels choisis par l'utilisateur : jour (clair) et nuit (rouge sombre). */
@@ -986,7 +986,7 @@ body[data-mode="nuit"] .luna-bad{color:#ff5656}
 <header class="top">
   <div class="brand">
     <h1 id="proto-title">Compagnon de télescope</h1>
-    <p><span class="brand-project">Compagnon de télescope</span> · Prototype 3.0.26 · NexStar 8SE et StarSense</p>
+    <p><span class="brand-project">Compagnon de télescope</span> · Prototype 3.0.27 · NexStar 8SE et StarSense</p>
   </div>
   <button type="button" class="btn small" id="proto-back" data-act="proto-back" style="margin:0;display:none">← Retour</button>
   <button type="button" class="btn small" id="proto-resume" data-act="proto-resume" hidden>Reprendre mon travail</button>
@@ -1410,7 +1410,7 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
 /* Compagnon de telescope - application. Syntaxe ES5 uniquement (Safari iOS 12). */
 (function () {
   'use strict';
-  var VERSION = '3.0.26-prototype';
+  var VERSION = '3.0.27-prototype';
   // L'ancien WebKit de l'iPad Air ne doit pas redessiner la carte pendant un pincement.
   var legacyIPad=(function(){var ua=navigator.userAgent||'',m=/CPU(?: iPhone)? OS (\d+)_/.exec(ua);return (/iPad/.test(ua)&&!!m&&Number(m[1])<=12)||!!(window.location&&/(?:[?&])compat=1(?:&|$)/.test(window.location.search||''));})();
   var FOCALE = 2032; /* NexStar 8SE, en mm */
@@ -4098,7 +4098,7 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
       h+='</ol><details><summary>Informations techniques</summary><p class="small" style="word-break:break-word">'+esc(navigator.userAgent)+'</p></details>';
     }
     h += '</div>';
-    h += '<div class="card form" id="proto-update"><h3>Mise à jour</h3><p class="txt">Tu utilises la version ' + VERSION + '. Ce prototype est séparé de la version officielle. Une connexion est nécessaire pour la rouvrir. Son carnet et ses réglages sont isolés.</p><div class="row-btn"><button type="button" class="btn" data-act="maj">Chercher une mise à jour</button></div>' + (S.majMsg ? '<p class="note" role="status">' + esc(S.majMsg) + '</p>' : '') + '</div>';
+    h += '<div class="card form" id="proto-update"><h3>Mise à jour</h3><p class="note" id="proto-offline" role="status">'+esc(offlineLabel)+'</p><p class="txt">Tu utilises la version ' + VERSION + '. Ce prototype est séparé de la version officielle. Son carnet et ses réglages sont isolés.</p><div class="row-btn"><button type="button" class="btn" data-act="maj">Chercher une mise à jour</button></div>' + (S.majMsg ? '<p class="note" role="status">' + esc(S.majMsg) + '</p>' : '') + '</div>';
     h += '<div class="card form"><h3>À propos</h3><p class="txt">Compagnon de télescope, version ' + VERSION + '. Conçu pour un Celestron NexStar 8SE avec StarSense AutoAlign, sur un iPad Air sous iOS 12.</p>';
     h += '<p class="small">Positions calculées avec Astronomy Engine (Don Cross, licence MIT). Étoiles, constellations et objets Messier tirés de d3-celestial (Olaf Frohn, licence BSD). Prévisions météo d\'Open-Meteo.com (licence CC BY 4.0). Procédures de la manette d\'après le manuel Celestron StarSense AutoAlign. Les séparations des étoiles doubles sont approximatives.</p></div>';
     h += '</div>';
@@ -4136,7 +4136,7 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
     r.push(['Oculaires du NexStar 8SE',eyeList().map(eyeLabel).join(' · ')||'À renseigner dans Réglages',null]);
     r.push(['Écran',window.innerWidth+' × '+window.innerHeight+' points · densité '+(window.devicePixelRatio||1)+(navigator.standalone?' · depuis l’écran d’accueil':' · navigateur'),null]);
     r.push(['Connexion',navigator.onLine===false?'Hors ligne':'En ligne selon le navigateur',null]);
-    r.push(['Mode hors ligne','Prototype à rouvrir avec Internet. Version officielle séparée.',null]);
+    r.push(['Mode hors ligne',offlineLabel,null]);
     S.diag = r;
   }
 
@@ -4963,7 +4963,7 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
       var tool=protoMenuArea(items[i][0]);
       h+='<button type="button" class="btn menu-link" data-act="'+(tool?'proto-page':'proto-nav')+'" data-v="'+items[i][0]+'"'+(tool?' data-p="home"':'')+'><span aria-hidden="true">'+protoMark(items[i][0],'')+'</span> '+esc(items[i][1])+'</button>';
     }
-    return h+'</div><div class="card"><h2>Version d’essai 3.0.26</h2><p>Le carnet d’essai est commun aux versions prototypes récentes sur cet appareil. L’application officielle et son carnet ne sont pas modifiés.</p><p><a class="btn" href="./" target="_blank" rel="noopener noreferrer">Ouvrir la version officielle</a></p></div>';
+    return h+'</div><div class="card"><h2>Version d’essai 3.0.27</h2><p>Le carnet d’essai est commun aux versions prototypes récentes sur cet appareil. L’application officielle et son carnet ne sont pas modifiés.</p><p><a class="btn" href="./" target="_blank" rel="noopener noreferrer">Ouvrir la version officielle</a></p></div>';
   }
   function protoTitleFor(view,section){
     var views={soir:'Ce soir',carte:'Carte du ciel',lune:'Lune',pointer:'Pointer',guide:'Guide du télescope',memo:'Aide-mémoire',carnet:'Carnet',reglages:'Réglages',menu:'Menu'};
@@ -5412,6 +5412,32 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
     S.majMsg=match&&match[1]===VERSION?'Application rechargée. Version affichée : '+VERSION+'. Aucune version différente reçue.':'Application rechargée. Version affichée : '+VERSION+'.';
     return true;
   }
+  var offlineLabel='Vérification de la copie hors ligne…';
+  function showOffline(label){
+    offlineLabel=label;
+    var el=$('proto-offline');
+    if(el)el.textContent=label;
+  }
+  function prepareOffline(){
+    var url=new URL('prototype-v3-ergonomie.html',window.location.href).href;
+    var fail='Copie hors ligne non confirmée. Rouvre ce lien avec Internet avant de partir.';
+    if(!navigator.serviceWorker||!window.caches||location.href.split(/[?#]/)[0]!==url){showOffline(fail);return;}
+    var sw=navigator.serviceWorker;
+    function check(){
+      var active=sw.controller;
+      if(!active||active.scriptURL!==new URL('sw-ergonomie.js',url).href)return;
+      caches.open('ciel-ergonomie-offline-v1').then(function(c){return c.match(url);}).then(function(r){
+        if(!r)throw Error();
+        return r.text();
+      }).then(function(html){
+        showOffline(html.indexOf('<title>'+document.title+'</title>')>=0?'Copie hors ligne prête sur cet appareil. Garde ce lien dans tes favoris. La météo à jour nécessite Internet.':fail);
+      }).catch(function(){showOffline(fail);});
+    }
+    sw.addEventListener('controllerchange',check);
+    check();
+    sw.register('sw-ergonomie.js',{scope:url}).then(function(){check();},function(){if(!sw.controller)showOffline(fail);});
+    window.setTimeout(function(){if(offlineLabel.indexOf('Vérification')===0)showOffline(fail);},15000);
+  }
   function start() {
     if(legacyIPad){document.body.setAttribute('data-luna-legacy','yes');}
     if(navigator.maxTouchPoints>0||'ontouchstart' in window){document.body.setAttribute('data-tactile','oui');}
@@ -5460,9 +5486,7 @@ if (typeof module !== 'undefined') { module.exports = CielAstro; }
     }, 60000);
     render();
     if(returned&&$('proto-update')&&$('proto-update').scrollIntoView){$('proto-update').scrollIntoView(true);}
-    if (false && 'serviceWorker' in navigator && window.location.protocol === 'https:' && navigator.onLine !== false) {
-      try { navigator.serviceWorker.register('sw.js').then(function () {}, function () {}); } catch (e2) { /* sans objet */ }
-    }
+    try { prepareOffline(); } catch(e2){showOffline('Copie hors ligne non confirmée.');}
   }
   if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', start, false); } else { start(); }
 })();
